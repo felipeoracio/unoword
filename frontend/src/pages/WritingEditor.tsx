@@ -516,6 +516,7 @@ export default function WritingEditor() {
   const [newFolderOpen, setNewFolderOpen] = useState(false),
     [folderName, setFolderName] = useState("");
   const [folderError, setFolderError] = useState("");
+  const [renameFolderId, setRenameFolderId] = useState<string | null>(null);
   const [folderBusy, setFolderBusy] = useState(false);
   const [toolbarVersion, setToolbarVersion] = useState(0);
   const requestedDocument = new URLSearchParams(routeLocation.search).get("document");
@@ -2083,6 +2084,8 @@ export default function WritingEditor() {
                 className="uw-editor-icon"
                 onClick={() => {
                   setFolderError("");
+                  setRenameFolderId(null);
+                  setFolderName("");
                   setNewFolderOpen(true);
                 }}
                 aria-label={t("New folder")}
@@ -2091,15 +2094,30 @@ export default function WritingEditor() {
               </button>
             </div>
             {ws.folders.map((folder) => (
-              <button
-                className="uw-editor-folder"
-                key={folder.id}
-                aria-pressed={filter === `folder:${folder.id}`}
-                onClick={() => setFilter(`folder:${folder.id}`)}
-              >
-                <span>▱</span>
-                {folder.name}
-              </button>
+              <div className="uw-editor-folder-row" key={folder.id}>
+                <button
+                  className="uw-editor-folder"
+                  aria-pressed={filter === `folder:${folder.id}`}
+                  onClick={() => setFilter(`folder:${folder.id}`)}
+                >
+                  <span aria-hidden="true">▱</span>
+                  <span className="uw-editor-folder-name">{folder.name}</span>
+                </button>
+                <button
+                  type="button"
+                  className="uw-editor-folder-rename"
+                  disabled={!ws.online || folderBusy}
+                  aria-label={`${language === "es" ? "Renombrar carpeta" : "Rename folder"}: ${folder.name}`}
+                  onClick={() => {
+                    setRenameFolderId(folder.id);
+                    setFolderName(folder.name);
+                    setFolderError("");
+                    setNewFolderOpen(true);
+                  }}
+                >
+                  {language === "es" ? "Renombrar" : "Rename"}
+                </button>
+              </div>
             ))}
             <div className="uw-editor-document-list" aria-label="Documents">
               {filtered.map((d) => (
@@ -3423,7 +3441,7 @@ export default function WritingEditor() {
       </dialog>
       <dialog
         ref={folderDialog}
-        aria-label={t("New folder")}
+        aria-label={renameFolderId ? (language === "es" ? "Renombrar carpeta" : "Rename folder") : t("New folder")}
         className="uw-editor-dialog"
         onCancel={(event) => {
           if (folderBusy) event.preventDefault();
@@ -3445,21 +3463,22 @@ export default function WritingEditor() {
             }
             setFolderBusy(true);
             try {
-              await ws.createFolder(folderName);
+              if (renameFolderId) await ws.renameFolder(renameFolderId, folderName);
+              else await ws.createFolder(folderName);
               setFolderName("");
               setNewFolderOpen(false);
             } catch {
               setFolderError(
                 language === "es"
                   ? "No se pudo guardar la carpeta en este dispositivo. Inténtalo de nuevo."
-                  : "Could not save the folder on this device. Please try again.",
+                  : renameFolderId ? "Could not rename the folder. Check your connection and try again." : "Could not save the folder on this device. Please try again.",
               );
             } finally {
               setFolderBusy(false);
             }
           }}
         >
-          <h2>{t("New folder")}</h2>
+          <h2>{renameFolderId ? (language === "es" ? "Renombrar carpeta" : "Rename folder") : t("New folder")}</h2>
           {folderError && <p role="alert">{folderError}</p>}
           <label>
             {language === "es" ? "Nombre" : "Name"}
@@ -3484,7 +3503,7 @@ export default function WritingEditor() {
               type="submit"
               disabled={folderBusy}
             >
-              {t("New folder")}
+              {renameFolderId ? (folderBusy ? (language === "es" ? "Guardando…" : "Saving…") : (language === "es" ? "Guardar" : "Save")) : t("New folder")}
             </button>
           </div>
         </form>
