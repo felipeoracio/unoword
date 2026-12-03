@@ -289,6 +289,27 @@ async def sync_folder(
     return result[0]
 
 
+@router.post("/folders/{folder_id}/rename", dependencies=[Depends(trusted_origin)])
+async def rename_folder(
+    folder_id: UUID,
+    payload: FolderCreate,
+    user: AuthenticatedUser = Depends(require_workspace_user),
+):
+    owner(payload, user)
+    name = payload.name.strip()
+    if not name:
+        raise HTTPException(422, "folder_name_required")
+    result = await rest(
+        "PATCH", "writing_folders", user,
+        params={"id": f"eq.{folder_id}", "user_id": f"eq.{user.id}"},
+        json={"name": name},
+        prefer="return=representation",
+    )
+    if not result:
+        raise HTTPException(404, "folder_not_found")
+    return result[0]
+
+
 from lib.activity_time import ActivityTime, SessionTimer
 
 
