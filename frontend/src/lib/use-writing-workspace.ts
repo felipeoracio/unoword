@@ -1082,12 +1082,33 @@ export function useWritingWorkspace() {
     setFolders,
   ]);
 
+  const renameFolder = useCallback(async (id: string, name: string) => {
+    const owner = identity.current;
+    if (!owner?.ai_access) throw new Error("Pro access is required.");
+    const trimmed = name.trim();
+    if (!trimmed || trimmed.length > 100) throw new Error("Enter a folder name of 1–100 characters.");
+    if (!folderRows.current.some(folder => folder.id === id)) throw new Error("Folder not found.");
+    if (!navigator.onLine) throw new Error("Reconnect to rename the folder.");
+    // Ensure newly created folders exist remotely and pending document writes finish first.
+    if (!(await flushWrites())) throw new Error("Sync pending changes before renaming.");
+    if (identity.current?.id !== owner.id || !identity.current?.ai_access) throw new Error("Account changed.");
+    const saved = await apiPost<Folder>(`/workspace/folders/${id}/rename`, {
+      expected_user_id: owner.id, name: trimmed,
+    });
+    if (identity.current?.id !== owner.id || !identity.current?.ai_access) return;
+    const next = { ...saved, dirty: false };
+    await cachePut(owner.id, "folder", id, next);
+    if (identity.current?.id !== owner.id || !identity.current?.ai_access) return;
+    setFolders(folderRows.current.map(folder => folder.id === id ? next : folder));
+  }, [flushWrites, setFolders]);
+
   return {
     user,
     loading,
     documents,
     folders,
     createFolder,
+    renameFolder,
     activities,
     localActivityIds,
     selected,
