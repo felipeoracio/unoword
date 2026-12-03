@@ -1528,6 +1528,11 @@
 .uw-editor-folder-row { display:flex; align-items:center; gap:4px; min-width:0; }
 .uw-editor-folder-row .uw-editor-folder { flex:1; min-width:0; width:0; }
 .uw-editor-folder-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.uw-editor-folder-rename { flex:none; min-height:36px; padding:6px; border:1px solid var(--we-line); border-radius:6px; color:var(--we-text); background:var(--we-paper); font:inherit; font-size:11px; cursor:pointer; }
-.uw-editor-folder-rename:disabled { opacity:.5; cursor:default; }
-.uw-editor-folder-rename:focus-visible { outline:2px solid #086bff; outline-offset:2px; }
+
+.uw-editor-folder-menu { position:relative; flex:none; }
+.uw-editor-folder-menu > summary { list-style:none; cursor:pointer; display:grid; place-items:center; width:32px; min-height:36px; border-radius:6px; font-size:24px; line-height:1; }
+.uw-editor-folder-menu > summary::-webkit-details-marker { display:none; }
+.uw-editor-folder-menu > summary:hover { background:var(--we-panel); }
+.uw-editor-folder-menu > button { position:absolute; right:0; top:100%; z-index:5; min-width:110px; min-height:40px; padding:8px 14px; border:1px solid var(--we-line); border-radius:8px; color:var(--we-text); background:var(--we-paper); box-shadow:0 6px 18px #102b551a; font:inherit; cursor:pointer; }
+.uw-editor-folder-menu > button:disabled { opacity:.5; cursor:default; }
+.uw-editor-folder-menu :focus-visible { outline:2px solid #086bff; outline-offset:2px; }

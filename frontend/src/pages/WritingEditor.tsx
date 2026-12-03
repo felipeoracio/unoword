@@ -630,7 +630,7 @@ export default function WritingEditor() {
       new CustomEvent("unoword-tour-action", { detail: "writing_goal_set" }),
     );
   }
-  function recordEdit(before: string, after: string, kind: string, beforeDoc: ProseMirrorNode, afterDoc: ProseMirrorNode) {
+  function recordEdit(before: string, after: string, kind: string, beforeDoc: ProseMirrorNode, afterDoc: ProseMirrorNode, restoredMove = false) {
     const document = draftRef.current;
     if (!document || document.status !== "active") return;
     if (
@@ -647,14 +647,15 @@ export default function WritingEditor() {
     }
     if (before === after && beforeDoc.eq(afterDoc)) return;
     const current = session.current;
-    if (!current || current.document_id !== document.id || current.timer?.status !== "active") return;
+    if (!current || current.document_id !== document.id ||
+        (current.timer?.status !== "active" && !(current.timer?.status === "paused" && (kind === "deleteByCut" || restoredMove)))) return;
     const timestamp = Date.now();
     if (writingDates.dayKey(Date.parse(current.started_at), timeZone) !== writingDates.dayKey(timestamp, timeZone)) {
       changeSessionStatus("ended");
       session.current = null;
       return;
     }
-    lastWritingInput.current = timestamp;
+    if (current.timer?.status === "active") lastWritingInput.current = timestamp;
     const previous = sessionCreditWords(beforeDoc, current.id);
     const next = sessionCreditWords(afterDoc, current.id);
 
@@ -774,7 +775,7 @@ export default function WritingEditor() {
       TaskItem.configure({ nested: true, HTMLAttributes: { "data-type": "taskItem" }, a11y: { checkboxLabel: node => `Checklist: ${node.textContent || "Empty item"}` } }),
       DocumentImage,
       DocumentTable, DocumentTableRow, DocumentTableCell, DocumentTableHeader, TableLimits,
-      SessionCredit.configure({ credit: () => sessionCreditRef.current() }),
+      SessionCredit.configure({ credit: () => sessionCreditRef.current(), context: () => `${ownerRef.current || ""}:${draftRef.current?.id || ""}` }),
       StarterKit.configure({
         heading: { levels: [1, 2, 3] },
         code: false,
@@ -807,6 +808,10 @@ export default function WritingEditor() {
           resumeOnTypingRef.current(inputKind.current);
           return false;
         },
+        cut: () => {
+          inputKind.current = "deleteByCut";
+          return false;
+        },
         paste: () => {
           inputKind.current = "insertFromPaste";
           return false;
@@ -831,7 +836,8 @@ export default function WritingEditor() {
         plain_text: text,
       });
       if (!transaction.getMeta("unoImageInsertion"))
-        recordEdit(oldText, text, inputKind.current, transaction.before, editor.state.doc);
+        recordEdit(oldText, text, inputKind.current, transaction.before, editor.state.doc,
+          !!transaction.getMeta("unoPreserveCredit") && transaction.getMeta("uiEvent") === "paste");
       inputKind.current = "insertText";
     },
     onSelectionUpdate: () => setToolbarVersion((version) => version + 1),
@@ -1116,6 +1122,15 @@ export default function WritingEditor() {
     if (linkOpen) linkDialog.current?.showModal();
     else linkDialog.current?.close();
   }, [linkOpen]);
+  useEffect(() => {
+    const dismissFolderMenus = (event: PointerEvent) => {
+      document.querySelectorAll<HTMLDetailsElement>(".uw-editor-folder-menu[open]").forEach(menu => {
+        if (event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+      });
+    };
+    document.addEventListener("pointerdown", dismissFolderMenus);
+    return () => document.removeEventListener("pointerdown", dismissFolderMenus);
+  }, []);
   useEffect(() => {
     if (newFolderOpen) folderDialog.current?.showModal();
     else folderDialog.current?.close();
@@ -2103,20 +2118,27 @@ export default function WritingEditor() {
                   <span aria-hidden="true">▱</span>
                   <span className="uw-editor-folder-name">{folder.name}</span>
                 </button>
-                <button
-                  type="button"
-                  className="uw-editor-folder-rename"
-                  disabled={!ws.online || folderBusy}
-                  aria-label={`${language === "es" ? "Renombrar carpeta" : "Rename folder"}: ${folder.name}`}
-                  onClick={() => {
-                    setRenameFolderId(folder.id);
-                    setFolderName(folder.name);
-                    setFolderError("");
-                    setNewFolderOpen(true);
-                  }}
-                >
-                  {language === "es" ? "Renombrar" : "Rename"}
-                </button>
+                <details className="uw-editor-folder-menu" onKeyDown={event => {
+                  if (event.key === "Escape" && event.currentTarget.open) {
+                    event.preventDefault(); event.stopPropagation(); event.currentTarget.open = false;
+                    event.currentTarget.querySelector("summary")?.focus();
+                  }
+                }}>
+                  <summary aria-label={`${language === "es" ? "Opciones de carpeta" : "Folder options"}: ${folder.name}`}><span aria-hidden="true">⋯</span></summary>
+                  <button
+                    type="button"
+                    disabled={!ws.online || folderBusy}
+                    onClick={event => {
+                      event.currentTarget.closest("details")?.removeAttribute("open");
+                      setRenameFolderId(folder.id);
+                      setFolderName(folder.name);
+                      setFolderError("");
+                      setNewFolderOpen(true);
+                    }}
+                  >
+                    {language === "es" ? "Renombrar" : "Rename"}
+                  </button>
+                </details>
               </div>
             ))}
             <div className="uw-editor-document-list" aria-label="Documents">

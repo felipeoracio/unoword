@@ -88,6 +88,7 @@ const sorted=value=>Array.isArray(value)?value.map(sorted):value&&typeof value==
      value={...body,content:sorted(content),id,user_id:currentOwner,plain_text:plain(content),revision:(existing?.revision||0)+1,created_at:existing?.created_at||new Date().toISOString(),updated_at:new Date().toISOString()};delete value.expected_user_id;documents.set(id,structuredClone(value));}
    }else if(key==='/workspace/folders'&&method==='GET')value=folders;
    else if(key==='/workspace/folders'){value={id:crypto.randomUUID(),name:body.name};folders.push(value);}
+   else if(key.startsWith('/workspace/folders/')&&key.endsWith('/rename')){const id=key.split('/')[3];value=folders.find(f=>f.id===id);if(value)value.name=body.name;else{status=404;value={detail:'folder_not_found'}}}
    else if(key.startsWith('/workspace/folders/')){
     if(failFolders){status=503;value={detail:'workspace_storage_unavailable'};}
     else{const id=key.split('/').pop();value=folders.find(f=>f.id===id)||{id,name:body.name};if(!folders.some(f=>f.id===id))folders.push(value);}
@@ -180,6 +181,7 @@ const sorted=value=>Array.isArray(value)?value.map(sorted):value&&typeof value==
   await canvas.fill('One small moment can become a meaningful story.');
   await page.waitForFunction(()=>document.querySelector('.uw-editor-save').textContent.includes('All changes saved')).catch(async error=>{console.error('Save state:',await page.locator('.uw-editor-save').textContent(),'Notices:',await page.locator('.uw-editor-notice').allTextContents(),'Recent calls:',requests.slice(-8), 'DBs:', await page.evaluate(()=>new Promise(resolve=>{const r=indexedDB.open('uno-word-writing',1);r.onsuccess=()=>{const q=r.result.transaction('records').objectStore('records').getAll();q.onsuccess=()=>resolve(q.result.map(e=>({key:e.key,updated:e.value.updated_at,mutation:e.value.mutation_id,title:e.value.title,text:e.value.plain_text})))}})));throw error;});
   let saved=[...documents.values()][0];assert.ok(saved.plain_text.includes('meaningful story'));
+  if(process.env.CUT_MENU_ONLY==='1'){await require('./helpers/cut-menu-flow.cjs')({page,canvas,context,origin,activity,documents,folders,errors});return;}
   if(process.env.GUIDED_SESSION_ONLY==='1'){await require('./helpers/guided-session-flow.cjs')({page,canvas,documents,activity,requests,errors,owner,setFailAI:value=>polishNetwork.failAI=value});return;}
   if(process.env.PERFORMANCE_IDLE_ONLY==='1'){
    let clockInstalled=false;const until=async fn=>{for(let i=0;i<120;i++){if(fn())return;if(clockInstalled)await page.clock.runFor(250);await new Promise(r=>setTimeout(r,50));}throw Error('Performance fixture did not settle');};

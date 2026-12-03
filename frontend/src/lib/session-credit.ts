@@ -1,16 +1,16 @@
 import { Mark } from "@tiptap/core";
 import { Plugin } from "@tiptap/pm/state";
-import { isHistoryTransaction } from "@tiptap/pm/history";
-import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import { closeHistory, isHistoryTransaction } from "@tiptap/pm/history";
+import type { Node as ProseMirrorNode, Slice } from "@tiptap/pm/model";
 
 export type Credit = { session: string; kind: "typed" | "pasted" };
 
 // Invisible provenance travels with text through normal ProseMirror history.
 // HTML export deliberately omits it, so external paste cannot import credit.
-export const SessionCredit = Mark.create<{ credit: () => Credit | null }>({
+export const SessionCredit = Mark.create<{ credit: () => Credit | null; context: () => string }>({
   name: "sessionCredit",
   inclusive: false,
-  addOptions: () => ({ credit: () => null }),
+  addOptions: () => ({ credit: () => null, context: () => "" }),
   addAttributes: () => ({
     session: { default: null, rendered: false },
     kind: { default: null, rendered: false },
@@ -20,8 +20,50 @@ export const SessionCredit = Mark.create<{ credit: () => Credit | null }>({
   addProseMirrorPlugins() {
     const type = this.type;
     const getCredit = this.options.credit;
+    const context = this.options.context || (() => "");
+    // Only this live editor can redeem a cut token, once. No provenance is
+    // accepted from external HTML, another document, or a repeated paste.
+    const mime = "application/x-unoword-cut";
+    let cut: { token: string; context: string; text: string; slice: Slice } | null = null;
     return [new Plugin({
+      props: {
+        handleDOMEvents: {
+          cut(view, event) {
+            if (!view.editable || view.state.selection.empty || !context() || !event.clipboardData) return false;
+            cut = null;
+            const serialized = view.serializeForClipboard(view.state.selection.content());
+            const token = crypto.randomUUID();
+            try {
+              event.clipboardData.clearData();
+              event.clipboardData.setData("text/html", serialized.dom.innerHTML);
+              event.clipboardData.setData("text/plain", serialized.text);
+              event.clipboardData.setData(mime, token);
+            } catch { return false; }
+            cut = { token, context: context(), text: serialized.text, slice: view.state.selection.content() };
+            event.preventDefault();
+            view.dispatch(closeHistory(view.state.tr).deleteSelection().setMeta("uiEvent", "cut").scrollIntoView());
+            return true;
+          },
+        },
+        handlePaste(view, event) {
+          const move = cut;
+          cut = null;
+          if (!view.editable || !move || move.context !== context() ||
+              event.clipboardData?.getData(mime) !== move.token ||
+              event.clipboardData.getData("text/plain") !== move.text) return false;
+          event.preventDefault();
+          view.dispatch(closeHistory(view.state.tr).replaceSelection(move.slice).setMeta("unoPreserveCredit", true)
+            .setMeta("uiEvent", "paste").scrollIntoView());
+          return true;
+        },
+      },
       appendTransaction(transactions, _oldState, state) {
+        // Undoing a cut restores its source; its clipboard becomes a copy.
+        // Loads and remote body replacements also invalidate the token, while
+        // mark/attribute-only autosave normalization can keep a pending move.
+        if ((cut && cut.context !== context()) || transactions.some(tr =>
+          isHistoryTransaction(tr) || (tr.getMeta("preventUpdate") &&
+            (tr.before.textContent !== tr.doc.textContent || tr.before.content.size !== tr.doc.content.size)))) cut = null;
         if (!transactions.some(tr => tr.docChanged) ||
             transactions.some(tr => isHistoryTransaction(tr) || tr.getMeta("preventUpdate") || tr.getMeta("sessionCredit") || tr.getMeta("unoPreserveCredit"))) return null;
         const ranges: { from: number; to: number }[] = [];

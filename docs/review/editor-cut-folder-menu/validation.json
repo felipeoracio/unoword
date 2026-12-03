@@ -1,0 +1,21 @@
+{
+  "change": [
+    "Folder actions use a compact three-dot disclosure with Rename, keyboard Escape and outside-click dismissal.",
+    "Same live document cut/paste moves restore original provenance once; pasted content and older-session words retain their original classification.",
+    "Undoing a cut invalidates its move token, preventing duplicated typed credit.",
+    "Paused-session cut/paste adjusts existing credit without starting the timer."
+  ],
+  "security": "Clipboard contains a random one-time token. Only its originating editor instance and owner/document can redeem the in-memory original slice. External HTML cannot supply session-credit marks. No schema, quota or subscription changes.",
+  "validation": {
+    "build": "passed",
+    "session_credit_unit_tests": 7,
+    "real_chromium_clipboard": "passed, including undo/redo, repeated paste, undo-cut then copy, cross-document paste and external paste",
+    "paused_session": "passed",
+    "folder_menu": "passed rename/save/reload, Escape and mobile cancel; 390px no overflow",
+    "autosave_navigation": "passed overlapping saves, failed-save navigation blocking and draft/session attribution"
+  },
+  "limits": [
+    "A cut move token is in memory, so restoring original session credit requires the same open editor instance; reloading discards that token.",
+    "Browser tests use actual Tiptap, IndexedDB and system clipboard with isolated HTTP fixtures, not customer documents."
+  ]
+}

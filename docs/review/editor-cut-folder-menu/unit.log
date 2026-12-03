@@ -1,0 +1,12 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vite.config.ts:39:48). Use `import.meta.dirname` instead
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.10 /workspace/unoword/frontend
+
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  20:00:07
+   Duration  1.15s (transform 136ms, setup 0ms, import 378ms, tests 91ms, environment 0ms)
+

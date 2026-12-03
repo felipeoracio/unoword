@@ -1,0 +1,2 @@
+const {spawn}=require('node:child_process');
+(async()=>{const server=await require('./helpers/production-fixture-server.cjs').start();try{await new Promise((resolve,reject)=>{const p=spawn(process.execPath,['tests/writing-workspace.browser.cjs'],{stdio:'inherit',env:{...process.env,WRITING_TEST_ORIGIN:server.origin,CUT_MENU_ONLY:'1'}});p.on('error',reject);p.on('close',code=>code?reject(Error('Cut/menu test '+code)):resolve());});}finally{await server.close();}})().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,0 +1,1 @@
+PASS actual clipboard: cut/paste restores typed credit, undo/redo, duplicate prevention, undo-cut/copy safety, cross-document and external paste separation; folder dots/rename/save/reload/Escape/mobile/cancel.
