@@ -1,0 +1,9 @@
+{
+  "state": "READY",
+  "url": "https://unoword.app",
+  "deployment": "dpl_G3LoPHaRaiVxTCu4ZvePpuqkYs5P",
+  "sha": "b71515ced2ca7fc35639579c578bac8c87c241a2",
+  "rollback_deployment": "dpl_Mc4cxUPbtZcLDJ9YZhwXp9wiJA8n",
+  "schema_changes": false,
+  "verification": "Public editor bundle contains folder-menu and cut-move changes; health ready; signed-out auth remains 401."
+}

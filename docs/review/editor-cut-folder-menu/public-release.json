@@ -1,0 +1,17 @@
+{
+  "status": "passed",
+  "editor_assets": [
+    "WritingEditor-Z9uNS2kK.js"
+  ],
+  "cut_move_token_present": true,
+  "folder_menu_present": true,
+  "health": {
+    "status": "ready",
+    "checks": {
+      "session_database": "ok",
+      "data_api": "ok"
+    }
+  },
+  "signed_out_auth": 401,
+  "scope": "Public GET requests only; no account data or mutations."
+}
