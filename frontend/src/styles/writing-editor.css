@@ -1523,3 +1523,11 @@
 @media(forced-colors:active) {
   .uw-editor .uw-editor-document[aria-current="page"] { outline:2px solid Highlight; }
 }
+
+/* Folder selection and rename remain separate keyboard-accessible actions. */
+.uw-editor-folder-row { display:flex; align-items:center; gap:4px; min-width:0; }
+.uw-editor-folder-row .uw-editor-folder { flex:1; min-width:0; width:0; }
+.uw-editor-folder-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.uw-editor-folder-rename { flex:none; min-height:36px; padding:6px; border:1px solid var(--we-line); border-radius:6px; color:var(--we-text); background:var(--we-paper); font:inherit; font-size:11px; cursor:pointer; }
+.uw-editor-folder-rename:disabled { opacity:.5; cursor:default; }
+.uw-editor-folder-rename:focus-visible { outline:2px solid #086bff; outline-offset:2px; }
