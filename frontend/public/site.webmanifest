@@ -2,7 +2,7 @@
   "id": "/",
   "name": "UnoWord",
   "short_name": "UnoWord",
-  "start_url": "/",
+  "start_url": "/editor",
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",

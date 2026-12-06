@@ -1,0 +1,1 @@
+PASS Home Screen manifest /editor launch; actual service-worker offline navigation, document recovery, offline editing/reload, reconnect sync; no private API cache. iOS installation UI itself requires a physical-device check.

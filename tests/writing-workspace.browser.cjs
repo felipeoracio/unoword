@@ -181,6 +181,7 @@ const sorted=value=>Array.isArray(value)?value.map(sorted):value&&typeof value==
   await canvas.fill('One small moment can become a meaningful story.');
   await page.waitForFunction(()=>document.querySelector('.uw-editor-save').textContent.includes('All changes saved')).catch(async error=>{console.error('Save state:',await page.locator('.uw-editor-save').textContent(),'Notices:',await page.locator('.uw-editor-notice').allTextContents(),'Recent calls:',requests.slice(-8), 'DBs:', await page.evaluate(()=>new Promise(resolve=>{const r=indexedDB.open('uno-word-writing',1);r.onsuccess=()=>{const q=r.result.transaction('records').objectStore('records').getAll();q.onsuccess=()=>resolve(q.result.map(e=>({key:e.key,updated:e.value.updated_at,mutation:e.value.mutation_id,title:e.value.title,text:e.value.plain_text})))}})));throw error;});
   let saved=[...documents.values()][0];assert.ok(saved.plain_text.includes('meaningful story'));
+  if(process.env.HOME_SCREEN_OFFLINE_ONLY==='1'){await require('./helpers/home-screen-offline-flow.cjs')({page,context,origin,canvas,documents,errors,setOffline:value=>offline=value});return;}
   if(process.env.CUT_MENU_ONLY==='1'){await require('./helpers/cut-menu-flow.cjs')({page,canvas,context,origin,activity,documents,folders,errors});return;}
   if(process.env.GUIDED_SESSION_ONLY==='1'){await require('./helpers/guided-session-flow.cjs')({page,canvas,documents,activity,requests,errors,owner,setFailAI:value=>polishNetwork.failAI=value});return;}
   if(process.env.PERFORMANCE_IDLE_ONLY==='1'){

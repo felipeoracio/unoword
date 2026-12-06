@@ -146,7 +146,10 @@ export function useWritingWorkspace() {
       setStatus("Saving on this device…");
       try {
         await cachePut(draft.user_id, "draft", `${tab}:${draft.id}`, draft);
-        if (identity.current?.id === draft.user_id) {
+        // Older writes can finish while a newer edit is still being committed.
+        // Only the latest snapshot may claim that this draft is saved locally.
+        if (identity.current?.id === draft.user_id &&
+            docs.current.find(document => document.id === draft.id)?.mutation_id === draft.mutation_id) {
           setStatus(
             navigator.onLine
               ? "Saved on this device · syncing…"

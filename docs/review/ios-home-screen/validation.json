@@ -1,0 +1,21 @@
+{
+  "problem": "Shared web manifest starts the installed app at /, overriding an attempted /editor Home Screen installation.",
+  "changes": [
+    "Set start_url to /editor; retain id /, scope /, app name, icons and standalone display.",
+    "Prevent an older IndexedDB write from marking a newer uncommitted edit as locally saved."
+  ],
+  "validation": [
+    "Production frontend build passed",
+    "Actual service-worker offline /editor launch passed with isolated account HTTP fixtures",
+    "Cached document recovery, offline typing, reload recovery and reconnect synchronization passed",
+    "Service-worker CacheStorage contained no private API responses",
+    "Targeted lint and whitespace checks passed"
+  ],
+  "limits": [
+    "Physical iOS Add to Home Screen UI was not available for automated testing. Browser service-worker tests use Chromium.",
+    "Home Screen storage can be separate from Safari: sign in/open needed documents through the installed icon while online first.",
+    "AI, uncached cloud documents and cloud synchronization require connectivity.",
+    "Sync local writing before removing an existing Home Screen app/icon."
+  ],
+  "schema_changes": false
+}
