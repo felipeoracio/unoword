@@ -1,0 +1,9 @@
+{
+  "state": "READY",
+  "url": "https://unoword.app/editor",
+  "deployment": "dpl_B9whDC7v7s35HHmDjhnjkURGATZh",
+  "sha": "3df9bafb6f95d3aa2f6ce34998bc6b953e72973c",
+  "rollback_deployment": "dpl_G3LoPHaRaiVxTCu4ZvePpuqkYs5P",
+  "schema_changes": false,
+  "manifest_start_url": "/editor"
+}

@@ -1,0 +1,17 @@
+{
+  "status": "passed",
+  "manifest_start_url": "/editor",
+  "manifest_id": "/",
+  "editor_status": 200,
+  "editor_redirects_to_home": false,
+  "worker_matches_source": true,
+  "health": {
+    "status": "ready",
+    "checks": {
+      "session_database": "ok",
+      "data_api": "ok"
+    }
+  },
+  "manifest_content_type": "application/manifest+json; charset=utf-8",
+  "scope": "Public GET checks only; no private account data or mutations."
+}
