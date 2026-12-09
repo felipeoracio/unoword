@@ -97,3 +97,6 @@ credentials.json
 
 # Local visual test output
 /tests/artifacts/
+
+# Validated Chrome Web Store upload packages.
+!extension/releases/unoword-chrome-web-store-*.zip
