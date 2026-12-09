@@ -118,21 +118,15 @@ async function main(){
   await rewardSetting('Enable Writing Rewards',true);await page.locator('.reward-card').first().waitFor();assert.equal(await toast.count(),0);
   pass('Only claimed earned rewards celebrate; dismissal, polling, disabled rewards and native preferences preserve quiet history');
 
-  await page.goto(server.origin+'/settings');const substack=page.getByRole('region',{name:'Subscription · Connect Substack',exact:true});await substack.getByLabel('Substack payment email',{exact:true}).waitFor();await idle();
-  const codeBefore=await cues('.uw-substack');await substack.getByLabel('Substack payment email',{exact:true}).fill('writer@example.com');assert.equal(await cues('.uw-substack'),codeBefore);
-  await substack.getByRole('button',{name:'Connect Subscription',exact:true}).click();const code=substack.getByLabel('Eight-digit verification code',{exact:true});await code.waitFor();
-  assert.ok(await cues('.uw-substack')>codeBefore);await idle();const pendingCues=await cues('.uw-substack');await code.fill('00000000');await substack.getByRole('button',{name:'Verify Email',exact:true}).click();
-  await substack.getByRole('alert').getByText(/invalid/).waitFor();assert.equal(await cues('.uw-substack'),pendingCues);assert.equal(fixture.active,false);
-  fixture.holdVerify=true;await code.fill('12345678');await substack.getByRole('button',{name:'Verify Email',exact:true}).click();await page.waitForTimeout(300);
-  assert.equal(await substack.getByText('Subscription Connected',{exact:true}).count(),0);assert.equal(fixture.active,false);fixture.holdVerify=false;fixture.releaseVerify();
-  await substack.getByRole('heading',{name:'Subscription Connected',exact:true}).waitFor();assert.ok(await cues('.uw-substack')>pendingCues);await idle();const connectedCues=await cues('.uw-substack');
-  await refetch('/subscription/substack');assert.equal(await cues('.uw-substack'),connectedCues);
+  await page.goto(server.origin+'/settings');await page.getByRole('heading',{name:'Your settings',exact:true}).waitFor();await idle();
+  assert.equal(await page.locator('.uw-substack').count(),0);
+  assert.equal(fixture.calls.some(row=>row.key.startsWith('/subscription/substack')),false);
   assert.equal(await page.getByRole('button',{name:'Manage subscription',exact:true}).isDisabled(),true);
-  await substack.screenshot({path:path.join(out,'subscription-desktop.png')});
-  pass('Connection states stay truthful through invalid code/held verification; typing and polling do not replay; Stripe confirmation remains explicit');
+  await page.locator('#settings-subscription').screenshot({path:path.join(out,'subscription-desktop.png')});
+  pass('Account settings omit retired Substack linking and keep UnoWord billing confirmation explicit');
 
   async function audit(){if(!process.env.AXE_SCRIPT)throw Error('AXE_SCRIPT required');if(!await page.evaluate(()=>!!window.axe))await page.addScriptTag({path:process.env.AXE_SCRIPT});const violations=await page.evaluate(async()=>(await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(row=>({id:row.id,nodes:row.nodes.map(node=>({target:node.target,summary:node.failureSummary}))})));assert.deepEqual(violations,[]);}
-  for(const [route,selector] of [['/library?view=profile','.uw-guided-profile legend'],['/progress','.uw-progress-chart'],['/rewards','.reward-card'],['/settings','.uw-substack-status']]){
+  for(const [route,selector] of [['/library?view=profile','.uw-guided-profile legend'],['/progress','.uw-progress-chart'],['/rewards','.reward-card'],['/settings','#settings-subscription']]){
    await page.goto(server.origin+route);await page.locator(selector).first().waitFor();
    for(const width of [1440,1024,768,390,320]){
     await page.setViewportSize({width,height:1100});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await audit();

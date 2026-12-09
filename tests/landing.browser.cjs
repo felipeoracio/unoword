@@ -104,7 +104,7 @@ const catalog = {
     });
     const page = await context.newPage();
     page.on("pageerror", (e) => errors.push(e.message));
-    await page.goto(origin);
+    await page.goto(origin + "/?utm_source=explore");
     await page
       .getByRole("heading", {
         level: 1,
@@ -135,6 +135,24 @@ const catalog = {
       await page.locator('script[type="application/ld+json"]').count(),
       1,
     );
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.getByRole("link", { name: "Explore UnoWord", exact: true }).click();
+      await page.waitForFunction(() => location.hash === "#how-it-works" && document.querySelector("#how-it-works").getBoundingClientRect().top < innerHeight);
+      assert.equal(new URL(page.url()).search, "?utm_source=explore", "Explore preserves campaign query parameters");
+      const how = page.getByRole("region", { name: "How UnoWord works", exact: true });
+      assert.equal(await how.getByRole("heading", { level: 3 }).count(), 3);
+      assert.ok((await how.innerText()).includes("Guided Writing Sessions"));
+      assert.ok((await how.innerText()).includes("open your documents online first"));
+      if(output){fs.mkdirSync(output,{recursive:true});await how.screenshot({path:output+"/how-it-works-"+width+".png"});}
+      const top = await how.evaluate(el => el.getBoundingClientRect().top);
+      assert.ok(top >= 0 && top <= 110, "Native anchor positions the section below the fixed header");
+      await how.getByRole("link", { name: "Start writing", exact: true }).click();
+      await page.getByRole("heading", { name: "Sign in to write", exact: true }).waitFor();
+      assert.equal(new URL(page.url()).pathname, "/editor");
+      await page.goto(origin + "/?utm_source=explore");
+    }
+    await page.setViewportSize({ width: 1440, height: 1000 });
     const cards = page.locator(".lp-price-card");
     assert.equal(await cards.count(), 2);
     const freeCard = cards.filter({

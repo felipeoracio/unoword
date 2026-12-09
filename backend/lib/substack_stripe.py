@@ -679,15 +679,11 @@ async def admin_status():
 
 
 async def set_enabled(enabled, confirmed, admin):
+    if enabled:
+        raise HTTPException(410, 'unoword_subscription_required')
     c = config()
     if not confirmed:
         raise HTTPException(409, 'substack_confirmation_required')
-    if enabled:
-        if not c.linking or (c.live and not c.live_approved):
-            raise HTTPException(409, 'substack_live_access_not_approved' if c.live else 'substack_linking_disabled')
-        report = await observe(c)
-        if not report['ready']:
-            raise HTTPException(409, 'substack_readiness_incomplete')
     if not await rpc('set_enabled', account=c.account, live=c.live, enabled=enabled, approved=c.live_approved, admin=admin):
         raise HTTPException(409, 'substack_activation_not_ready')
     return {'enabled': enabled}

@@ -1,4 +1,3 @@
-import ConnectSubstack from "@/components/substack/ConnectSubstack";
 import { legacyRecovery, recoveryPath } from "@/lib/domain-recovery";
 import { RewardsSettings, RewardsWidget } from "@/components/rewards/Rewards";
 import WritingStreak from "@/components/WritingStreak";
@@ -475,7 +474,7 @@ export default function Account() {
               <section className="uw-settings-section" id="settings-subscription" tabIndex={-1} aria-labelledby="settings-subscription-heading">
               <h2 id="settings-subscription-heading">{t("Plan & subscription", "Plan y suscripción")}</h2>
               {lifetimeIntent && <LifetimeAccount key={user.id} user={user} />}
-              <ConnectSubstack key={"substack-" + user.id} owner={user.id} language={studioLanguage} onAccessChange={async()=>{const fresh=await currentUser();if(fresh?.id===user.id){setUser(fresh);const next=await apiGet<Subscription>("/subscription");if(next.user_id===user.id)setSubscription(next);}}}/>
+              <p>{t("The writing editor is included with UnoWord Pro.", "El editor de escritura está incluido con UnoWord Pro.")}</p>
               {proIntent && !user.ai_access && (
                 <form
                   className="uw-plan-intent"

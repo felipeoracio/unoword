@@ -787,3 +787,6 @@
     width: 100%;
   }
 }
+
+.lp-how-action { display:flex; flex-direction:column; align-items:center; gap:var(--studio-space-4); margin-top:var(--studio-space-8); text-align:center; }
+.lp-how-action p { max-width:600px; font-size:13px; }

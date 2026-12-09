@@ -284,10 +284,10 @@ async def test_direct_new_destination_lookup_requests_url_only_and_never_returns
         assert value not in json.dumps(result)
 
 
-async def test_live_activation_refuses_without_explicit_approval(system,monkeypatch):
+async def test_substack_activation_requires_separate_unoword_access(system,monkeypatch):
     monkeypatch.setenv('SUBSTACK_STRIPE_SECRET_KEY','rk_live_external')
     with pytest.raises(HTTPException) as error:await integration.set_enabled(True,True,'admin')
-    assert error.value.detail=='substack_live_access_not_approved'
+    assert error.value.status_code==410 and error.value.detail=='unoword_subscription_required'
     assert not any(name=='set_enabled' for name,_ in system.calls)
 
 
@@ -362,9 +362,12 @@ async def test_external_lookup_never_overwrites_or_disables_native_lifetime(syst
     assert not system.calls
     native.update(status='inactive')
     external={**native,'status':'active','billing_source':'substack_stripe'}
-    async def rpc(name,**args):assert name=='entitlement';return external
+    async def rpc(name,**args):raise AssertionError('Substack must never grant UnoWord access')
     monkeypatch.setattr(integration,'rpc',rpc)
-    assert (await ai_access.get_entitlement(OWNER))['billing_source']=='substack_stripe'
+    assert await ai_access.get_entitlement(OWNER)==native
+    assert not ai_access.entitlement_is_active(external)
+    with pytest.raises(HTTPException) as denied:await ai_access.require_ai_user(system.owner)
+    assert denied.value.status_code==403
     assert native['status']=='inactive' and native['billing_source']=='stripe_lifetime'
 
 
@@ -462,3 +465,30 @@ def test_configuration_diagnostics_identify_bad_format_without_echoing_input(sys
     monkeypatch.setenv(name,value)
     checks=integration.configuration_checks()
     assert checks[name]==result and value not in json.dumps(checks)
+
+
+@pytest.mark.parametrize('action', ['connect','verify','finish','reverify'])
+def test_retired_substack_link_routes_cannot_grant_pro(system, action):
+    body={'expected_user_id':OWNER}
+    if action=='connect':body['email']='reader@example.com'
+    if action in {'verify','finish'}:body['request_id']=str(uuid4())
+    if action=='verify':body['code']='12345678'
+    response=system.client.post('/api/subscription/substack/'+action,json=body,headers=ORIGIN)
+    assert response.status_code==410 and response.json()['detail']=='unoword_subscription_required'
+    assert not system.sent and not system.calls
+
+
+def test_retired_substack_status_does_not_report_bundled_access(system):
+    assert system.client.get('/api/subscription/substack').status_code==410
+
+
+@pytest.mark.parametrize('source',['stripe','stripe_lifetime'])
+@pytest.mark.parametrize('status',['active','trialing'])
+def test_native_unoword_entitlements_remain_eligible(system,source,status):
+    assert ai_access.entitlement_is_active({'plan':'pro','status':status,'billing_source':source,'billing_livemode':False})
+
+
+async def test_legacy_external_row_cannot_masquerade_as_native_access(system,monkeypatch):
+    async def rest(*args,**kwargs):return [{'user_id':OWNER,'plan':'pro','status':'active','billing_source':'substack_stripe','billing_livemode':False}]
+    monkeypatch.setattr(ai_access,'service_rest',rest)
+    assert await ai_access.get_entitlement(OWNER) is None

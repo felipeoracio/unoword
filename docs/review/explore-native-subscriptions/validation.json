@@ -1,0 +1,20 @@
+{
+  "changes": [
+    "Explore UnoWord is a native fragment link to the existing How UnoWord works section; campaign query parameters survive navigation.",
+    "Three steps explain Quick Prompts and Guided Writing Sessions, focused writing/goals/progress, and extension/offline writing.",
+    "Start writing links to /editor with clear Pro requirements.",
+    "Account/settings no longer render or request Connect Substack.",
+    "Backend eligibility reads only native UnoWord entitlements; Substack grants, linking/status/reverification and activation are retired.",
+    "Native Stripe/Pro, trial and Lifetime entitlement rules remain intact; cancellation/disconnect and historical integration data are retained."
+  ],
+  "database": "Read-only checks confirmed all Substack integration configurations disabled and zero active Substack app entitlements. No SQL/schema/data changes needed.",
+  "validation": {
+    "backend": "236 isolated tests passed: Substack security/provider boundaries, retired routes/activation, native eligibility and Lifetime/billing/workspace regressions.",
+    "landing": "Built application: Explore scroll and editor CTA at 1440px/390px, query preservation, 320\u20131440px layouts, light/dark accessibility, SEO/prerender and existing navigation passed.",
+    "progressive_enhancement": "Native Explore link works with JavaScript disabled.",
+    "account": "Library/settings and supporting motion suites passed, including hidden Substack card/no endpoint calls, billing confirmation, Spanish/dark layouts, reduced motion and accessibility.",
+    "build": "Production frontend build, TypeScript, targeted oxlint and diff whitespace check passed."
+  },
+  "boundaries": "Browser/account/model/provider traffic was isolated to synthetic fixtures. Production database checks were aggregate/schema reads only. No real Stripe changes, emails, AI generation, customer-data writes or subscription cancellations.",
+  "rollback": "Restore production deployment dpl_B9whDC7v7s35HHmDjhnjkURGATZh if necessary; no database rollback is required."
+}

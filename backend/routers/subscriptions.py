@@ -43,7 +43,7 @@ async def subscription(user: AuthenticatedUser = Depends(require_billing_user)):
         "access_source": (entitlement or {}).get("billing_source"),
         "plan": "pro" if entitlement_is_active(entitlement) else "free",
         "status": (
-            entitlement["status"] if (entitlement or {}).get("billing_source") == "substack_stripe" else state["status"]
+            state["status"]
             if state and state.get("subscription_id")
             else (entitlement or {}).get("status", "inactive")
         ),

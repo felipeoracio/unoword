@@ -48,25 +48,25 @@ async def status(response:Response,user:AuthenticatedUser=Depends(require_user))
     private(response)
     if os.getenv('AI_AUTH_MODE','supabase')!='supabase' or not user.access_token:
         raise HTTPException(401,'substack_sign_in_required')
-    return await integration.user_status(user)
+    raise HTTPException(410, 'unoword_subscription_required')
 
 
 @router.post('/subscription/substack/connect',dependencies=[Depends(trusted_origin)])
 async def connect(payload:Begin,response:Response,user:AuthenticatedUser=Depends(require_user)):
     private(response);owner(payload,user);limit_sensitive('substack-link:'+user.id,3,3600)
-    return await integration.begin_link(user,payload.email)
+    raise HTTPException(410, 'unoword_subscription_required')
 
 
 @router.post('/subscription/substack/verify',dependencies=[Depends(trusted_origin)])
 async def verify(payload:Verify,response:Response,user:AuthenticatedUser=Depends(require_user)):
     private(response);owner(payload,user);limit_sensitive('substack-verify:'+user.id,15,600)
-    return await integration.verify_link(user,str(payload.request_id),payload.code)
+    raise HTTPException(410, 'unoword_subscription_required')
 
 
 @router.post('/subscription/substack/finish',dependencies=[Depends(trusted_origin)])
 async def finish(payload:Finish,response:Response,user:AuthenticatedUser=Depends(require_user)):
     private(response);owner(payload,user);limit_sensitive('substack-finish:'+user.id,5,600)
-    return await integration.finish_link(user,str(payload.request_id))
+    raise HTTPException(410, 'unoword_subscription_required')
 
 
 @router.post('/subscription/substack/cancel',dependencies=[Depends(trusted_origin)])
@@ -79,11 +79,7 @@ async def cancel(payload:Finish,response:Response,user:AuthenticatedUser=Depends
 @router.post('/subscription/substack/reverify',dependencies=[Depends(trusted_origin)])
 async def reverify(payload:Owned,response:Response,user:AuthenticatedUser=Depends(require_user)):
     private(response);owner(payload,user);limit_sensitive('substack-reverify:'+user.id,3,300)
-    c=integration.config()
-    links=await integration.db('GET','substack_links',params={**integration.scope(c),'user_id':'eq.'+user.id,'disconnected_at':'is.null','select':'subscription_id'})
-    for link in links:
-        await integration.refresh_subscription(c,link['subscription_id'])
-    return await integration.user_status(user)
+    raise HTTPException(410, 'unoword_subscription_required')
 
 
 @router.post('/subscription/substack/disconnect',dependencies=[Depends(trusted_origin)])

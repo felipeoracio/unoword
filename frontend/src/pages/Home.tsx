@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { buttonVariants } from "@/components/ui/button";
 import {
   ArrowRight,
   BarChart3,
   Check,
   Chrome,
   Compass,
-  Flag,
   FolderOpen,
   Lightbulb,
   Menu,
@@ -323,7 +323,7 @@ export default function Home() {
     {
       question: "Can I cancel my subscription?",
       answer:
-        "For Stripe-managed subscriptions, open your account to manage or cancel through the existing billing portal. Substack-linked and existing Lifetime access have their own account controls and applicable terms. Your plan does not change just because you visit pricing.",
+        "Manage your UnoWord subscription from your account through its billing portal. Substack subscriptions are separate and do not include UnoWord Pro. Existing Lifetime access retains its applicable terms.",
     },
     {
       question: "How can I contact support?",
@@ -431,15 +431,14 @@ export default function Home() {
                   Start Writing Free
                   <ArrowRight aria-hidden="true" />
                 </StudioLink>
-                <StudioLink
-                  to="#showcase"
-                  variant="outline"
-                  onClick={() =>
-                    trackMarketingInteraction("explore_product", "hero")
-                  }
+                <a
+                  href="#how-it-works"
+                  className={`${buttonVariants({ variant: "outline" })} uw-studio-button`}
+                  data-studio-variant="outline"
+                  onClick={() => trackMarketingInteraction("explore_product", "hero")}
                 >
                   Explore UnoWord
-                </StudioLink>
+                </a>
               </div>
               <p className="lp-slogan">Every idea starts with Uno Word.</p>
             </div>
@@ -580,24 +579,25 @@ export default function Home() {
             <StudioSectionHeading
               id="how-heading"
               eyebrow="HOW IT WORKS"
-              title="One idea. One session. One step forward."
+              title="How UnoWord works"
+              description="Find a direction, make space for your words, and build a writing practice that feels like yours."
             />
             <div className="lp-steps">
               {[
                 {
                   icon: Compass,
-                  title: "Find your starting point",
-                  text: "Choose a writing project or explore a thoughtful prompt.",
+                  title: "Find your direction",
+                  text: "Discover a starting point with free Quick Prompts. With Pro, choose a word goal in Guided Writing Sessions and get personalized guidance. The words stay yours.",
                 },
                 {
                   icon: PenLine,
-                  title: "Make time for your words",
-                  text: "Begin writing, work toward your goal, and find your rhythm.",
+                  title: "Make it yours",
+                  text: "Set personal writing goals and see your progress grow. The Pro editor gives you a calm place to write, with formatting, autosave, and Focus Mode close at hand.",
                 },
                 {
-                  icon: Flag,
-                  title: "See your progress grow",
-                  text: "Review your writing activity and return to your work with renewed direction.",
+                  icon: Chrome,
+                  title: "Write wherever inspiration finds you",
+                  text: "Track your writing with the Chrome extension in supported editors. In the Pro web editor, open your documents online first, then return to them offline and sync when you reconnect.",
                 },
               ].map(({ icon: Icon, title, text }, i) => (
                 <article key={title}>
@@ -607,6 +607,12 @@ export default function Home() {
                   <p>{text}</p>
                 </article>
               ))}
+            </div>
+            <div className="lp-how-action">
+              <StudioLink to="/editor">
+                Start writing <ArrowRight aria-hidden="true" />
+              </StudioLink>
+              <p>The writing editor and Guided Writing Sessions are included in Pro. AI guidance requires an internet connection.</p>
             </div>
           </StudioContainer>
         </section>
