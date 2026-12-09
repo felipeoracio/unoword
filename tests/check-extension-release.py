@@ -13,7 +13,7 @@ manifest = json.loads((extension / "manifest.json").read_text())
 assert metadata["version"] == manifest["version"]
 assert metadata["file"] == archive.name
 assert metadata["sha256"] == hashlib.sha256(archive.read_bytes()).hexdigest()
-assert set(manifest["permissions"]) == {"storage", "activeTab", "alarms"}
+assert set(manifest["permissions"]) == {"storage", "alarms"}
 assert set(manifest["host_permissions"]) == {"https://unoword.app/*", "https://unoword.vercel.app/*"}
 with ZipFile(archive) as package:
     assert package.testzip() is None
