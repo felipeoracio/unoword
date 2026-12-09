@@ -18,6 +18,7 @@ const titles: Record<string, string> = {
   "/privacy": "Privacy & data — UnoWord",
   "/terms": "Terms of service — UnoWord",
   "/support": "Support — UnoWord",
+  "/download": "Download UnoWord for Chrome — UnoWord",
 };
 export default function PageMetadata() {
   const location = useLocation();
@@ -32,6 +33,8 @@ export default function PageMetadata() {
     const publicDescription =
       pathname === "/"
           ? LANDING_DESCRIPTION
+          : pathname === "/download"
+            ? "Download the UnoWord Chrome extension. Track your writing, set goals, and follow the desktop Chrome installation guide."
           : pathname === "/privacy"
             ? "Privacy and data practices for UnoWord writing, accounts, and cloud features."
             : pathname === "/support"

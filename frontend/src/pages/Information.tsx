@@ -8,10 +8,10 @@ import "@/styles/account.css";
 export default function Information({
   kind,
 }: {
-  kind: "privacy" | "terms" | "support" | "not-found";
+  kind: "privacy" | "terms" | "support" | "download" | "not-found";
 }) {
   return (
-    <div className="uw-site uw-info-page">
+    <div className={`uw-site uw-info-page${kind === "download" ? " uw-extension-download" : ""}`}>
       <header className="uw-account-header uw-container">
         <Brand />
         <Link className="uw-text-link" to="/">
@@ -19,7 +19,31 @@ export default function Information({
         </Link>
       </header>
       <main className="uw-info-content">
-        {kind === "privacy" ? (
+        {kind === "download" ? (
+          <>
+            <p className="uw-eyebrow">YOUR WRITING COMPANION · FREE DOWNLOAD</p>
+            <h1>UnoWord for Chrome</h1>
+            <p>Track typed words, set daily goals, build writing habits, and find your next idea with Quick Prompts in supported Chrome editors.</p>
+            <a href="/downloads/unoword-extension.zip" download className="uw-button">
+              <Download size={18} aria-hidden="true" /> Download UnoWord ZIP
+            </a>
+            <p className="uw-info-note">Manual installation for desktop Chrome. Follow the steps below after downloading.</p>
+            <h2>Install in a few steps</h2>
+            <ol>
+              <li><strong>Download and unzip.</strong> Extract the ZIP to a folder you can keep on your computer.</li>
+              <li><strong>Open Chrome’s extensions page.</strong> Enter <code>chrome://extensions</code> in Chrome’s address bar and turn on <strong>Developer mode</strong>.</li>
+              <li><strong>Load UnoWord.</strong> Click <strong>Load unpacked</strong> and select the extracted <strong>unoword</strong> folder that contains <code>manifest.json</code>.</li>
+              <li><strong>Make it easy to reach.</strong> Use Chrome’s extensions menu to pin UnoWord. Open it, choose your language, and start a writing session.</li>
+            </ol>
+            <h2>Where it works</h2>
+            <p>Use UnoWord in supported text fields, textareas, and contenteditable editors. Pasted words stay separate from typed progress. Chrome internal pages, the Chrome Web Store, and Google Docs’ canvas-based document editor are not supported.</p>
+            <p>The extension’s Quick Prompts and basic tracking are free. The built-in web editor and personalized AI guidance require UnoWord Pro. On phones and tablets, use the <Link to="/editor">web editor</Link>.</p>
+            <h2>Keeping UnoWord up to date</h2>
+            <p>Keep the extracted folder in place: Chrome loads the extension from it. To update this manual installation, download the latest ZIP, replace the extracted files, then click <strong>Reload</strong> for UnoWord on <code>chrome://extensions</code>.</p>
+            <p>Managed browsers can restrict manual installations. If <strong>Load unpacked</strong> is unavailable, check with your browser administrator.</p>
+            <p>Need help? Visit <Link to="/support">Support</Link> or read our <Link to="/privacy">Privacy Policy</Link>.</p>
+          </>
+        ) : kind === "privacy" ? (
           <>
             <p className="uw-eyebrow">YOUR WRITING, WITH CONTEXT</p>
             <h1>Privacy &amp; data</h1>

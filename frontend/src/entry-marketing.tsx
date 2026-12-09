@@ -21,6 +21,6 @@ export function renderLanding() {
   );
 }
 
-export function renderInformation(kind: "privacy" | "terms" | "support") {
+export function renderInformation(kind: "privacy" | "terms" | "support" | "download") {
   return renderToString(<StaticRouter location={`/${kind}`}><Suspense><Information kind={kind} /></Suspense></StaticRouter>);
 }

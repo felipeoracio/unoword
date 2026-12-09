@@ -587,24 +587,28 @@ export default function Home() {
                 {
                   icon: Compass,
                   title: "Find your direction",
+                  extensionLink: false,
                   text: "Discover a starting point with free Quick Prompts. With Pro, choose a word goal in Guided Writing Sessions and get personalized guidance. The words stay yours.",
                 },
                 {
                   icon: PenLine,
                   title: "Make it yours",
+                  extensionLink: false,
                   text: "Set personal writing goals and see your progress grow. The Pro editor gives you a calm place to write, with formatting, autosave, and Focus Mode close at hand.",
                 },
                 {
                   icon: Chrome,
                   title: "Write wherever inspiration finds you",
+                  extensionLink: true,
                   text: "Track your writing with the Chrome extension in supported editors. In the Pro web editor, open your documents online first, then return to them offline and sync when you reconnect.",
                 },
-              ].map(({ icon: Icon, title, text }, i) => (
+              ].map(({ icon: Icon, title, text, extensionLink }, i) => (
                 <article key={title}>
                   <span className="lp-step-number">0{i + 1}</span>
                   <Icon aria-hidden="true" />
                   <h3>{title}</h3>
                   <p>{text}</p>
+                  {extensionLink && <Link className="lp-text-link" to="/download">Get the Chrome extension <ArrowRight size={16} aria-hidden="true" /></Link>}
                 </article>
               ))}
             </div>
@@ -823,6 +827,7 @@ export default function Home() {
             <Link to="/privacy">Privacy Policy</Link>
             <Link to="/terms">Terms of Service</Link>
             <Link to="/support">Contact & Support</Link>
+            <Link to="/download">Chrome extension</Link>
           </nav>
           {product.data?.chrome_store_url && (
             <a

@@ -62,6 +62,7 @@ export default function App() {
             <Route path="/privacy" element={<Information kind="privacy" />} />
             <Route path="/terms" element={<Information kind="terms" />} />
             <Route path="/support" element={<Information kind="support" />} />
+            <Route path="/download" element={<Information kind="download" />} />
             <Route path="/admin/login" element={<AdminLogin />} />
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="*" element={<Information kind="not-found" />} />

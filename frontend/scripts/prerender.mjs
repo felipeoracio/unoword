@@ -22,6 +22,7 @@ for (const [kind, pageTitle] of [
   ["privacy", "Privacy & data — UnoWord"],
   ["terms", "Terms of service — UnoWord"],
   ["support", "Support — UnoWord"],
+  ["download", "Download UnoWord for Chrome — UnoWord"],
 ]) {
   const target = new URL(`../dist/${kind}/`, import.meta.url);
   await mkdir(target, { recursive: true });
@@ -31,14 +32,15 @@ for (const [kind, pageTitle] of [
     .replace(/(<link rel="canonical" href=")[^"]+"/, `$1${site}${kind}"`)
     .replace(/(<meta property="og:url" content=")[^"]+"/, `$1${site}${kind}"`)
     .replace(/(<meta (?:property|name)="(?:og|twitter):title" content=")[^"]+"/g, `$1${pageTitle}"`);
-  const pageDescription = kind === "privacy" ? "Privacy and data practices for UnoWord writing, accounts, and cloud features."
+  const pageDescription = kind === "download" ? "Download the UnoWord Chrome extension. Track your writing, set goals, and follow the desktop Chrome installation guide."
+    : kind === "privacy" ? "Privacy and data practices for UnoWord writing, accounts, and cloud features."
     : kind === "support" ? "Installation, account help, and recovery of offline writing for UnoWord."
       : "Terms of service for UnoWord writing and subscription features.";
   const described = page.replace(/(<meta\s+(?:name="description"|(?:property|name)="(?:og|twitter):description")\s+content=")[^"]+"/g, `$1${pageDescription}"`);
   await writeFile(new URL("index.html", target), kind === "terms" ? described.replace('content="index, follow"', 'content="noindex, nofollow"') : described);
 }
 const preview = /name="robots" content="noindex/.test(html);
-const sitemap = ['','privacy','support'].map(path => `  <url><loc>${site}${path}</loc></url>`).join('\n');
+const sitemap = ['','privacy','support','download'].map(path => `  <url><loc>${site}${path}</loc></url>`).join('\n');
 await writeFile(new URL('../dist/sitemap.xml', import.meta.url), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap}\n</urlset>\n`);
 await writeFile(new URL('../dist/robots.txt', import.meta.url), preview
   ? 'User-agent: *\nDisallow: /\n'
