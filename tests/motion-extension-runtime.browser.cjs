@@ -64,7 +64,7 @@ async function attachPopup(cdp,targetId){
   assert.equal(await ui.evaluate('document.documentElement.scrollWidth<=innerWidth'),true);
   fs.writeFileSync(path.join(out,'action-popup-dark-reduced-es.png'),Buffer.from((await ui.send('Page.captureScreenshot',{format:'png'})).data,'base64'));
   pass('Actual popup dark/reduced-motion/Spanish state remains usable with no running animations');
-  const manifest=JSON.parse(fs.readFileSync(path.join(extension,'manifest.json')));assert.deepEqual(manifest.permissions,['storage','activeTab','alarms']);
+  const manifest=JSON.parse(fs.readFileSync(path.join(extension,'manifest.json')));assert.deepEqual(manifest.permissions,['storage','alarms']);
   fs.writeFileSync(path.join(out,'extension-runtime.json'),JSON.stringify({scope:'Actual loaded MV3 Chrome for Testing on Linux, native action popup, real service worker/storage/content script; disposable guest profile, remote DNS blocked. Editor-origin check uses a synthetic page, not the authenticated app. Not signed-in sync, Google Chrome end-user installation, Web Store publication or a physical device.',browser:version.product,extensionVersion:manifest.version,permissions:manifest.permissions,dimensions,results},null,2)+'\n');
  }finally{await context.close();await new Promise(r=>server.close(r));fs.rmSync(profile,{recursive:true,force:true});}
 })().catch(error=>{console.error(error);process.exitCode=1});

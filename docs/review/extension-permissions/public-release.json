@@ -1,0 +1,16 @@
+{
+  "status": "passed",
+  "version": "0.24.4",
+  "permissions": [
+    "storage",
+    "alarms"
+  ],
+  "sha256": "b954132d9740346291707c8c486d2000cb7cceb1d2235aee2a8d6f2586a30245",
+  "health": {
+    "status": "ready",
+    "checks": {
+      "session_database": "ok",
+      "data_api": "ok"
+    }
+  }
+}
