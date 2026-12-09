@@ -1,0 +1,17 @@
+{
+  "status": "passed",
+  "explore_target": "#how-it-works",
+  "editor_cta": "/editor",
+  "separate_subscription_copy": true,
+  "account_chunk": "Account-BOXUyRbE.js",
+  "connect_substack_removed": true,
+  "health": {
+    "status": "ready",
+    "checks": {
+      "session_database": "ok",
+      "data_api": "ok"
+    }
+  },
+  "unauthenticated_link_status": 401,
+  "scope": "Public GET requests only; no customer account data, payments or mutations."
+}

@@ -1,0 +1,10 @@
+{
+  "status": "READY",
+  "url": "https://unoword.app",
+  "deployment_id": "dpl_25vSEfsGXqheFRqHWqgEhqMCiNSj",
+  "commit": "45b5a2dfffbbbcf351ced64b78aeb8be8ac3202f",
+  "rollback_deployment": "dpl_B9whDC7v7s35HHmDjhnjkURGATZh",
+  "post_release_substack_enabled_configs": 0,
+  "post_release_active_substack_app_entitlements": 0,
+  "database_mutations": false
+}
