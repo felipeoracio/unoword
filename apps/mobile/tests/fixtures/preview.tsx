@@ -135,6 +135,7 @@ const api: Transport = async (method, path, body: any) => {
       user_id: owner,
       remaining: 8,
       daily_limit: 10,
+      daily_reset_at: "2026-11-20T06:00:00Z",
       suggestions_monthly_remaining: 173,
       suggestions_monthly_limit: 200,
       guidance_monthly_remaining: 27,

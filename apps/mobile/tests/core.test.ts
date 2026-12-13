@@ -371,6 +371,31 @@ test("Free sync never writes paid documents or activities, while activity histor
   assert.equal(f.repo.summary?.displayedStreak, 15);
   assert.equal(f.docs.size, 1);
 });
+test("typing resumes only the paused document and credits the first edit without the gap", async () => {
+  const f = fixture();
+  await f.repo.load();
+  const doc = await f.repo.create("Resume");
+  const writer = new WriterSessions(f.repo, "ios-device", randomUUID);
+  const now = Date.parse("2026-11-12T18:00:00Z");
+  const session = await writer.start(doc.id, now);
+  await writer.change("paused", now + 10000);
+  await writer.input("another", "", "word", "insertText", now + 12000);
+  await writer.input(doc.id, "", "paste", "insertFromPaste", now + 15000);
+  await writer.input(doc.id, "paste", "", "deleteByCut", now + 16000);
+  assert.equal(writer.active?.timer.status, "paused");
+  await writer.input(doc.id, "", "My words", "insertText", now + 60000);
+  assert.equal(writer.active?.id, session.id);
+  assert.equal(writer.active?.timer.status, "active");
+  assert.equal(writer.active?.typed_words, 2);
+  assert.equal(writer.active?.duration_seconds, 10);
+  await writer.input(doc.id, "My words", "My words again", "insertCompositionText", now + 460000);
+  assert.equal(writer.active?.duration_seconds, 310);
+  assert.equal(writer.active?.typed_words, 3);
+  await writer.change("ended", now + 462000);
+  await writer.input(doc.id, "", "More", "insertText", now + 463000);
+  assert.equal(writer.active?.timer.status, "ended");
+  assert.equal(writer.active?.typed_words, 3);
+});
 test("session checkpoints synchronize before End and retries do not duplicate activity", async () => {
   const f = fixture();
   await f.repo.load();

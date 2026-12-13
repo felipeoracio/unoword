@@ -144,9 +144,10 @@ Formatting, opening, recovery and initial content loading add no writing credit.
 - **Total Writing Time** is the same authoritative union over account history.
 
 Paused/background gaps do not count. The existing five-minute inactivity grace
-is retained. Backgrounding pauses/persists a session; restart restores it paused
-at its confirmed checkpoint, without inventing closed-app time. Resume is
-explicit. Qualifying input after a day boundary rolls to a new stable session.
+is retained. Backgrounding pauses and saves a session. Restart restores it paused
+at its confirmed checkpoint. Typing in that document resumes the session and
+counts the first edit. Pasting, deleting and formatting leave it paused.
+Qualifying input after a day boundary rolls to a new stable session.
 The backend retains midnight/DST allocation and overlapping-interval policies.
 No new goals or streak calculations are introduced.
 

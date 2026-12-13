@@ -58,9 +58,14 @@ export class WriterSessions {
     if (
       !this.active ||
       this.active.document_id !== documentId ||
-      this.active.timer.status !== "active"
+      this.active.timer.status === "ended"
     )
       return;
+    const typing = before !== after && [
+      "insertText", "insertCompositionText", "insertFromComposition",
+      "insertReplacementText", "insertParagraph", "insertLineBreak",
+    ].includes(inputType);
+    if (this.active.timer.status === "paused" && !typing) return;
     if (
       crossesDay(
         this.active,
@@ -73,8 +78,13 @@ export class WriterSessions {
       await this.change("ended", now);
       await this.start(documentId, now);
     }
+    // Checkpoint first so even a keystroke arriving before the idle tick
+    // excludes the idle gap. Resume and credit that edit in one local write.
+    let row = checkpoint(this.active!, now);
+    if (row.timer.status === "paused" && typing)
+      row = transition(row, "active", now);
     this.active = applyInput(
-      checkpoint(this.active!, now),
+      row,
       before,
       after,
       inputType,

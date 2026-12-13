@@ -121,15 +121,6 @@ export default function Profile() {
           this Expo Go version.
         </Label>
         <Button
-          title={language === "es" ? "Conectar Substack" : "Connect Substack"}
-          secondary
-          onPress={() =>
-            void WebBrowser.openBrowserAsync(
-              WEB_URL + "/account#subscription",
-            ).catch((e) => setError(message(e)))
-          }
-        />
-        <Button
           title="Refresh account access"
           secondary
           onPress={() => void refresh()}
@@ -248,7 +239,7 @@ export default function Profile() {
       </Card>
       {account?.ai_access && (
         <>
-          <UsageCard />
+          <UsageCard showMonthly />
           <Card>
             <Heading>My Writing Profile</Heading>
             <GuidedProfile key={account.id}/>

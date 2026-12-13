@@ -23,7 +23,7 @@ function progress(summary: Summary) {
     captured_at: new Date().toISOString(),
   };
 }
-export function UsageCard() {
+export function UsageCard({ showMonthly = false }: { showMonthly?: boolean }) {
   const { account, api, online } = useApp(),
     repo = useRepository();
   const usage = useQuery({
@@ -35,7 +35,8 @@ export function UsageCard() {
           encodeURIComponent(repo?.preferences?.timezone || "UTC"),
       ),
     enabled: !!account?.ai_access && online,
-    refetchInterval: 30000,
+    staleTime: 30000,
+    refetchInterval: 5 * 60 * 1000,
   });
   return (
     <Card>
@@ -43,27 +44,33 @@ export function UsageCard() {
       {usage.data ? (
         <>
           <Label>
-            {usage.data.remaining} of {usage.data.daily_limit} suggestions
-            remaining today
-          </Label>
-          <Label muted>
-            Monthly suggestions:{" "}
-            {usage.data.suggestions_monthly_remaining ?? "shared legacy pool"}
-            {usage.data.suggestions_monthly_limit !== null
-              ? " / " + usage.data.suggestions_monthly_limit
-              : ""}
-          </Label>
-          <Label muted>
-            Monthly Guidance:{" "}
-            {usage.data.guidance_monthly_remaining ?? "shared legacy pool"}
-            {usage.data.guidance_monthly_limit !== null
-              ? " / " + usage.data.guidance_monthly_limit
-              : ""}
+            {usage.data.remaining} of {usage.data.daily_limit} AI requests left today
           </Label>
           <Label size={12} muted>
-            Monthly reset:{" "}
-            {new Date(usage.data.monthly_reset_at).toLocaleString()}
+            Daily reset: {new Date(usage.data.daily_reset_at).toLocaleString()}
           </Label>
+          {showMonthly && (
+            <>
+              <Label muted>
+                Monthly suggestions:{" "}
+                {usage.data.suggestions_monthly_remaining ?? "shared legacy pool"}
+                {usage.data.suggestions_monthly_limit !== null
+                  ? " / " + usage.data.suggestions_monthly_limit
+                  : ""}
+              </Label>
+              <Label muted>
+                Monthly Guidance:{" "}
+                {usage.data.guidance_monthly_remaining ?? "shared legacy pool"}
+                {usage.data.guidance_monthly_limit !== null
+                  ? " / " + usage.data.guidance_monthly_limit
+                  : ""}
+              </Label>
+              <Label size={12} muted>
+                Monthly reset:{" "}
+                {new Date(usage.data.monthly_reset_at).toLocaleString()}
+              </Label>
+            </>
+          )}
         </>
       ) : (
         <Label muted>

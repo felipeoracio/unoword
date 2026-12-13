@@ -92,6 +92,13 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
       for (const screen of ["Home", "Write", "Projects", "Ideas", "Progress", "Profile"]) {
         await page.goto(origin + "/?screen=" + screen);
         await page.waitForTimeout(350);
+        if (screen === "Profile" || screen === "Ideas") {
+          await page.getByText("8 of 10 AI requests left today").waitFor();
+          const text = await page.locator("body").innerText();
+          assert.match(text, /Daily reset:/);
+          assert.doesNotMatch(text, /Invalid Date|Connect Substack/);
+          assert.equal(text.includes("Monthly reset:"), screen === "Profile");
+        }
         assert.ok(
           await page.evaluate(
             () => document.documentElement.scrollWidth <= innerWidth,

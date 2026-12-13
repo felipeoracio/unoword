@@ -3,7 +3,7 @@ import type { ExpoConfig } from "expo/config";
 const config: ExpoConfig = {
   name: "UnoWord",
   slug: "unoword",
-  version: "0.1.0",
+  version: "0.1.1",
   scheme: "unoword",
   orientation: "default",
   userInterfaceStyle: "automatic",

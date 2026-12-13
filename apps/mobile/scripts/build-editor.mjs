@@ -10,6 +10,8 @@ const { outputFiles } = await build({
   target: "safari16",
   nodePaths: ["./node_modules"],
   alias: {
+    // Shared image extensions must use the same plugin registry as StarterKit.
+    "@tiptap/pm": new URL("../node_modules/@tiptap/pm", import.meta.url).pathname,
     "@tiptap/core": new URL("../node_modules/@tiptap/core", import.meta.url)
       .pathname,
   },
