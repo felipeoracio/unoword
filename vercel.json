@@ -1,0 +1,1 @@
+{"headers": [{"source": "/manifest.json", "headers": [{"key": "expo-protocol-version", "value": "0"}, {"key": "expo-sfv-version", "value": "0"}, {"key": "Cache-Control", "value": "private, max-age=0"}, {"key": "Content-Type", "value": "application/expo+json"}]}, {"source": "/(.*)", "headers": [{"key": "X-Robots-Tag", "value": "noindex, nofollow"}]}]}
