@@ -92,6 +92,9 @@ import {
   FileText,
   ImagePlus,
   FolderPlus,
+  Folder,
+  ChevronRight,
+  ArrowDownUp,
   Star,
   Archive,
   Trash2,
@@ -121,7 +124,6 @@ import { useAIUsage } from "@/lib/use-ai-usage";
 import {
   EMPTY_DOCUMENT,
   documentToReopen,
-  fetchDocumentIndex,
   writingEngine,
   writingDates,
   writingProgress,
@@ -140,6 +142,9 @@ import "@/styles/editor-media.css";
 import "@/styles/studio-coaching.css";
 import "@/styles/editor-desktop.css";
 import "@/styles/assistant-desktop.css";
+import "@/styles/library-desktop.css";
+import { useDraftPosition } from "@/lib/use-draft-position";
+import { useDocumentLibrary } from "@/lib/use-document-library";
 import { useStudioDesktop } from "@/lib/use-studio-desktop";
 import AssistantModes, { type AssistantMode } from "@/components/studio/AssistantModes";
 
@@ -442,9 +447,14 @@ export default function WritingEditor() {
       setFocus(false);
     }
   }, [routeLocation.search, setRight, setFocus]);
-  const [filter, setFilter] = useState("active"),
-    [search, setSearch] = useState("");
-  const [serverMatches, setServerMatches] = useState<Set<string> | null>(null);
+  const library = useDocumentLibrary(ws.documents, userId, ws.online, desktop, language);
+  const { filter, setFilter, completion: completionFilter, setCompletion: setCompletionFilter,
+    search, setSearch, filtered } = library;
+  const librarySearch = useRef<HTMLInputElement>(null);
+  const libraryList = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (desktop && libraryList.current) libraryList.current.scrollTop = 0;
+  }, [desktop, filter, completionFilter, library.query, library.order]);
   const [goal, setGoal] = useState(250),
     [timeZone, setTimeZone] = useState(
       Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -556,7 +566,6 @@ export default function WritingEditor() {
     if (trashSelection) trashDialog.current?.showModal();
     else trashDialog.current?.close();
   }, [trashSelection]);
-  const [completionFilter, setCompletionFilter] = useState("all");
   const completionDialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (completionConfirm) completionDialog.current?.showModal();
@@ -902,6 +911,8 @@ export default function WritingEditor() {
     );
   }, [editor, activeDocument, ws.completionBusy, documentBusy]);
 
+  const paperScroll = useDraftPosition(editor, ws.loading || documentBusy ? null : activeDocument, desktop);
+
   // Follow ordinary hydration/editability; never reveal a still-opening body.
   // A retained paper does not replay on typing, saving or session clock ticks.
   const openingDocumentId = activeDocument?.id;
@@ -1152,56 +1163,6 @@ export default function WritingEditor() {
     if (newFolderOpen) folderDialog.current?.showModal();
     else folderDialog.current?.close();
   }, [newFolderOpen]);
-  useEffect(() => {
-    let cancelled = false;
-    setServerMatches(null);
-    if (!search.trim() || !ws.online || !userId) return;
-    const owner = userId;
-    const timeout = setTimeout(async () => {
-      try {
-        const found = await fetchDocumentIndex(search);
-        if (!cancelled && ownerRef.current === owner)
-          setServerMatches(new Set(found.map((document) => document.id)));
-      } catch {
-        /* Cached content search remains available. */
-      }
-    }, 250);
-    return () => {
-      cancelled = true;
-      clearTimeout(timeout);
-    };
-  }, [search, ws.online, userId]);
-
-  const filtered = useMemo(
-    () =>
-      ws.documents
-        .filter((d) => {
-          const matching =
-            filter === "favorites"
-              ? d.favorite && d.status === "active"
-              : filter.startsWith("folder:")
-                ? d.folder_id === filter.slice(7) && d.status === "active"
-                : d.status === filter;
-          return (
-            matching &&
-            (completionFilter === "all" ||
-              (d.completion_status || "draft") === completionFilter) &&
-            (serverMatches?.has(d.id) ||
-              `${d.title}\n${documentSubtitle(d.content)}\n${d.plain_text}`
-                .toLocaleLowerCase()
-                .includes(search.toLocaleLowerCase()))
-          );
-        })
-        .sort((a, b) => b.updated_at.localeCompare(a.updated_at)),
-    [
-      ws.documents,
-      search,
-      filter,
-      serverMatches,
-      completionFilter,
-    ],
-  );
-  const libraryDocuments = ws.documents;
   const resetAIContext = useCallback(() => {
     aiRequest.current++;
     setAiBusy(false);
@@ -1258,8 +1219,20 @@ export default function WritingEditor() {
   useEffect(() => {
     resetAIContext();
   }, [suggestionProject, contextScope, selectedResources, resetAIContext]);
+  function updateDraftLink(id: string | null) {
+    if (!desktop || !requestedDocument || requestedDocument === id) return;
+    const params = new URLSearchParams(routeLocation.search);
+    if (id) params.set("document", id);
+    else params.delete("document");
+    navigate({ search: params.toString(), hash: routeLocation.hash }, { replace: true });
+  }
   async function createDocument(...args: Parameters<typeof ws.create>) {
-    return ws.create(...args);
+    const created = await ws.create(...args);
+    if (created && desktop && ownerRef.current === created.user_id) {
+      library.reset();
+      updateDraftLink(created.id);
+    }
+    return created;
   }
   async function saveDocumentAIContext(choice: DocumentContextChoice, ids: string[]) {
     const document = draftRef.current, owner = ownerRef.current;
@@ -1919,6 +1892,8 @@ export default function WritingEditor() {
       </main>
     );
 
+  const es = language === "es";
+  const showCurrent = desktop && activeDocument && !filtered.some(row => row.id === activeDocument.id);
   const assistantContext = right && (
     <div className="uw-assistant-context" hidden={desktop && assistantMode === "prompts"}>
       <label className="uw-suggestion-project">{language === "es" ? "Sugerencia para" : "Suggestion for"}
@@ -2084,16 +2059,25 @@ export default function WritingEditor() {
                 {t("My Writing Profile")}
               </button>
             </div>
-            <label className="uw-editor-search">
+            <div className="uw-editor-search">
               <Search size={16} />
               <input
+                ref={librarySearch}
                 value={search}
+                onKeyDown={event => {
+                  if (desktop && event.key === "Escape" && search) {
+                    event.preventDefault();
+                    setSearch("");
+                  }
+                }}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder={t("Search your writing")}
                 aria-label={t("Search your writing")}
               />
-            </label>
-            <nav className="uw-editor-filters" aria-label="Document filters">
+              {desktop && search && <button type="button" aria-label={es ? "Borrar búsqueda" : "Clear search"}
+                onClick={() => { setSearch(""); librarySearch.current?.focus(); }}><X size={15} /></button>}
+            </div>
+            <nav className="uw-editor-filters" aria-label={es ? "Filtros de documentos" : "Document filters"}>
               {[
                 [
                   "active",
@@ -2111,15 +2095,7 @@ export default function WritingEditor() {
                 >
                   {icon}
                   {t(label as string)}
-                  <span>
-                    {
-                      libraryDocuments.filter((d) =>
-                        value === "favorites"
-                          ? d.favorite && d.status === "active"
-                          : d.status === value,
-                      ).length
-                    }
-                  </span>
+                  <span>{library.counts.get(value as string) || 0}</span>
                 </button>
               ))}
             </nav>
@@ -2147,25 +2123,41 @@ export default function WritingEditor() {
             {filter === "trashed" && trashNotice && (
               <p role="status">{t("Trash emptied.")}</p>
             )}
-            <label className="uw-editor-completion-filter">
-              {t("Completion status")}
-              <select
-                aria-label={t("Completion status")}
-                value={completionFilter}
-                onChange={(event) => setCompletionFilter(event.target.value)}
-              >
-                <option value="all">{t("All documents")}</option>
-                <option value="draft">{t("Drafts")}</option>
-                <option value="completed">{t("Completed")}</option>
-              </select>
-            </label>
+            <div className="uw-library-controls">
+              <label className="uw-editor-completion-filter">
+                {desktop ? (es ? "Estado" : "Status") : t("Completion status")}
+                <select
+                  aria-label={t("Completion status")}
+                  value={completionFilter}
+                  onChange={(event) => setCompletionFilter(event.target.value)}
+                >
+                  <option value="all">{desktop ? (es ? "Todos" : "All") : t("All documents")}</option>
+                  <option value="draft">{t("Drafts")}</option>
+                  <option value="completed">{t("Completed")}</option>
+                </select>
+              </label>
+              {desktop && <label className="uw-library-sort">
+                <span><ArrowDownUp size={12} />{es ? "Ordenar" : "Sort by"}</span>
+                <select aria-label={es ? "Ordenar documentos" : "Sort documents"} value={library.order}
+                  onChange={event => library.sort(event.target.value as typeof library.order)}>
+                  <option value="edited">{es ? "Editados" : "Last edited"}</option>
+                  <option value="created">{es ? "Nuevos" : "Newest"}</option>
+                  <option value="title">{es ? "Título" : "Title A–Z"}</option>
+                </select>
+              </label>}
+            </div>
             <div className="uw-editor-folder-heading">
-              <span>{t("Folders")}</span>
+              {desktop && ws.folders.length > 0 ?
+                <button type="button" className="uw-folder-toggle" aria-expanded={library.foldersOpen}
+                  onClick={() => library.setFoldersOpen(!library.foldersOpen)}>
+                  <ChevronRight size={14} />{t("Folders")} ({ws.folders.length})
+                </button> : <span>{t("Folders")}</span>}
               <button
                 className="uw-editor-icon"
                 onClick={() => {
                   setFolderError("");
                   setRenameFolderId(null);
+                  library.setFoldersOpen(true);
                   setFolderName("");
                   setNewFolderOpen(true);
                 }}
@@ -2174,40 +2166,53 @@ export default function WritingEditor() {
                 <FolderPlus size={16} />
               </button>
             </div>
-            {ws.folders.map((folder) => (
-              <div className="uw-editor-folder-row" key={folder.id}>
-                <button
-                  className="uw-editor-folder"
-                  aria-pressed={filter === `folder:${folder.id}`}
-                  onClick={() => setFilter(`folder:${folder.id}`)}
-                >
-                  <span aria-hidden="true">▱</span>
-                  <span className="uw-editor-folder-name">{folder.name}</span>
-                </button>
-                <details className="uw-editor-folder-menu" onKeyDown={event => {
-                  if (event.key === "Escape" && event.currentTarget.open) {
-                    event.preventDefault(); event.stopPropagation(); event.currentTarget.open = false;
-                    event.currentTarget.querySelector("summary")?.focus();
-                  }
-                }}>
-                  <summary aria-label={`${language === "es" ? "Opciones de carpeta" : "Folder options"}: ${folder.name}`}><span aria-hidden="true">⋯</span></summary>
+            <div className="uw-library-folders">
+              {(!desktop || library.foldersOpen) && ws.folders.map((folder) => (
+                <div className="uw-editor-folder-row" key={folder.id}>
                   <button
-                    type="button"
-                    disabled={!ws.online || folderBusy}
-                    onClick={event => {
-                      event.currentTarget.closest("details")?.removeAttribute("open");
-                      setRenameFolderId(folder.id);
-                      setFolderName(folder.name);
-                      setFolderError("");
-                      setNewFolderOpen(true);
-                    }}
+                    className="uw-editor-folder"
+                    aria-pressed={filter === `folder:${folder.id}`}
+                    onClick={() => setFilter(`folder:${folder.id}`)}
                   >
-                    {language === "es" ? "Renombrar" : "Rename"}
+                    {desktop ? <Folder size={15} /> : <span aria-hidden="true">▱</span>}
+                    <span className="uw-editor-folder-name">{folder.name}</span>
+                    {desktop && <small aria-hidden="true">{library.counts.get("folder:" + folder.id) || 0}</small>}
                   </button>
-                </details>
-              </div>
-            ))}
-            <div className="uw-editor-document-list" data-compact={compactLibrary} aria-label="Documents">
+                  <details className="uw-editor-folder-menu" onKeyDown={event => {
+                    if (event.key === "Escape" && event.currentTarget.open) {
+                      event.preventDefault(); event.stopPropagation(); event.currentTarget.open = false;
+                      event.currentTarget.querySelector("summary")?.focus();
+                    }
+                  }}>
+                    <summary aria-label={`${language === "es" ? "Opciones de carpeta" : "Folder options"}: ${folder.name}`}><span aria-hidden="true">⋯</span></summary>
+                    <button
+                      type="button"
+                      disabled={!ws.online || folderBusy}
+                      onClick={event => {
+                        event.currentTarget.closest("details")?.removeAttribute("open");
+                        setRenameFolderId(folder.id);
+                        setFolderName(folder.name);
+                        setFolderError("");
+                        setNewFolderOpen(true);
+                      }}
+                    >
+                      {language === "es" ? "Renombrar" : "Rename"}
+                    </button>
+                  </details>
+                </div>
+              ))}
+            </div>
+            {desktop && <div className="uw-library-results">
+              <span role="status">{library.searching ? (es ? "Buscando…" : "Searching…")
+                : library.partial ? (es ? "En el dispositivo" : "On device")
+                : filter.startsWith("folder:") ? ws.folders.find(f => f.id === filter.slice(7))?.name
+                : library.query ? (es ? "Resultados" : "Results") : (es ? "Documentos" : "Documents")} · {filtered.length}</span>
+              {showCurrent && <button type="button" onClick={() => {
+                library.reset(activeDocument.status);
+                requestAnimationFrame(() => libraryList.current?.querySelector('[aria-current]')?.scrollIntoView({block:"nearest"}));
+              }}>{es ? "Ver actual" : "Show current"}</button>}
+            </div>}
+            <div ref={libraryList} role="group" className="uw-editor-document-list" data-compact={compactLibrary} aria-label={es ? "Documentos" : "Documents"}>
               {filtered.map((d) => (
                 <div key={d.id} className="uw-editor-library-item">
                   <button
@@ -2216,6 +2221,7 @@ export default function WritingEditor() {
                     aria-current={d.id === ws.selected ? "page" : undefined}
                     onClick={() => {
                       ws.setSelected(d.id);
+                      updateDraftLink(d.status === "active" ? d.id : null);
                       if(compact)setLeft(false);
                     }}
                   >
@@ -2224,10 +2230,10 @@ export default function WritingEditor() {
                       <strong>{d.title}</strong>
                       {d.dirty && <i aria-label="Unsynced changes" />}
                     </span>
-                    <small className="uw-document-excerpt">
-                      {d.plain_text.trim().slice(0, 65) ||
-                        t("A little space for your next idea.")}
-                    </small>
+                    {(!desktop || d.content_loaded !== false) && <small className="uw-document-excerpt">
+                      {documentSubtitle(d.content) && desktop ? documentSubtitle(d.content) :
+                        d.plain_text.trim().slice(0, 65) || t("A little space for your next idea.")}
+                    </small>}
                     <small className="uw-editor-completion-badge">
                       {d.completion_status === "completed" && (
                         <CheckCircle2 size={12} />
@@ -2244,13 +2250,17 @@ export default function WritingEditor() {
                   </button>
                 </div>
               ))}
-              {!filtered.length && (
+              {!filtered.length && (!desktop || !library.searching) && (
                 <p className="uw-editor-muted">
                   {t(
-                    search
+                    library.query || completionFilter !== "all"
                       ? "No matching documents."
                       : "No documents here yet.",
                   )}
+                  {desktop && (library.query || completionFilter !== "all" || filter !== "active") &&
+                    <button className="uw-library-reset" type="button" onClick={() => library.reset()}>
+                      {es ? "Ver todos los documentos" : "Show all documents"}
+                    </button>}
                 </p>
               )}
             </div>
@@ -2625,7 +2635,7 @@ export default function WritingEditor() {
                   </button>
                 </section>
               )}
-              <div className="uw-editor-paper-scroll" inert={documentBusy}>
+              <div ref={paperScroll} className="uw-editor-paper-scroll" inert={documentBusy}>
                 <article className="uw-editor-paper" ref={revealPaper} style={typographyStyle(activeDocument?.content.attrs?.typography)}>
                   <div className="uw-editor-heading-field">
                     <textarea
@@ -3402,7 +3412,7 @@ export default function WritingEditor() {
         owner={ws.user.id}
         enabled={ws.user.ai_access && documentReady.current && !documentBusy}
         documentId={activeDocument?.id || null}
-        documentIds={libraryDocuments.map((document) => document.id)}
+        documentIds={ws.documents.map((document) => document.id)}
         select={ws.setSelected}
         create={() =>
           createDocument(

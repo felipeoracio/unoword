@@ -164,6 +164,11 @@ const sorted=value=>Array.isArray(value)?value.map(sorted):value&&typeof value==
    await require('./helpers/editor-formatting-flow.cjs')({page,context,origin,documents,activity,requests,errors,setSignedIn:v=>signedIn=v,setOffline:v=>offline=v,setFailSave:v=>failSave=v});
    return;
   }
+  if(process.env.LIBRARY_DESKTOP_ONLY==='1'){
+   signedIn=true;
+   await require('./helpers/library-desktop-flow.cjs')({page,context,origin,owner,documents,folders,requests,errors});
+   return;
+  }
   if(process.env.EDITOR_DESKTOP_ONLY==='1'){
    await require('./helpers/editor-desktop-flow.cjs')({page,context,origin,errors,requests,setSignedIn:v=>signedIn=v});
    return;
