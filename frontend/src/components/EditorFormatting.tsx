@@ -2,10 +2,10 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import type { Editor } from "@tiptap/core";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { TextSelection } from "@tiptap/pm/state";
-import { ChevronDown, Bold, Italic, Underline, Highlighter, Link2, Heading2 } from "lucide-react";
+import { Type, Pilcrow, BookOpen, ChevronDown, Bold, Italic, Underline, Highlighter, Link2, Heading2 } from "lucide-react";
 import { blockStyle, clearFormatting, formatChain, setTextStyle, indent, FONT_FAMILIES, FONT_SIZES, HIGHLIGHTS, LINE_HEIGHTS, PARAGRAPH_SPACING, TEXT_COLORS, typography } from "@/lib/document-formatting";
 
-export function FormattingPanel({ label, children, disabled, documentId }: { label: string; children: ReactNode; disabled: boolean; documentId?: string }) {
+export function FormattingPanel({ label, icon, children, disabled, documentId }: { label: string; icon: ReactNode; children: ReactNode; disabled: boolean; documentId?: string }) {
   const id = useId(), trigger = useRef<HTMLButtonElement>(null), panel = useRef<HTMLDivElement>(null);
   useEffect(() => { if (panel.current?.matches(":popover-open")) panel.current.hidePopover(); }, [disabled, documentId]);
   useEffect(() => {
@@ -17,8 +17,9 @@ export function FormattingPanel({ label, children, disabled, documentId }: { lab
     return () => window.removeEventListener("keydown", escape, true);
   }, []);
   return <>
-    <button type="button" className="uw-format-trigger" ref={trigger} popoverTarget={id} disabled={disabled} aria-label={label}>
-      {label}<ChevronDown size={13} aria-hidden="true" />
+    <button type="button" className="uw-format-trigger" ref={trigger} popoverTarget={id} disabled={disabled} aria-label={label} title={label}>
+      <span className="uw-editor-panel-icon" aria-hidden="true">{icon}</span>
+      <span className="uw-editor-panel-label">{label}</span><ChevronDown size={13} aria-hidden="true" />
     </button>
     <div id={id} popover="auto" className="uw-format-panel" ref={panel} aria-label={label} onBeforeToggle={event => {
       if ((event.nativeEvent as ToggleEvent).newState !== "open") return;
@@ -45,7 +46,7 @@ export default function EditorFormatting({ editor, disabled, documentId, spanish
     formatChain(editor).command(({ tr }) => { tr.setDocAttribute("typography", { ...typography(editor.state.doc.attrs.typography), [key]: value }); return true; }).run();
   }
   return <>
-    <FormattingPanel label={tr("Text", "Texto")} disabled={disabled} documentId={documentId}>
+    <FormattingPanel icon={<Type size={16} />} label={tr("Text", "Texto")} disabled={disabled} documentId={documentId}>
       <h3>{tr("Selected text", "Texto seleccionado")}</h3>
       <Field label={tr("Font family", "Tipo de letra")}><select aria-label={tr("Font family", "Tipo de letra")} value={text.fontFamily || ""} onChange={e => setTextStyle(editor, { fontFamily: e.target.value || null })}>
         <option value="">{tr("Document default", "Predeterminado del documento")}</option>
@@ -62,7 +63,7 @@ export default function EditorFormatting({ editor, disabled, documentId, spanish
       </select></Field>
       <button className="uw-format-action" type="button" onClick={() => clearFormatting(editor)}>{tr("Clear formatting", "Borrar formato")}</button>
     </FormattingPanel>
-    <FormattingPanel label={tr("Paragraph", "Párrafo")} disabled={disabled} documentId={documentId}>
+    <FormattingPanel icon={<Pilcrow size={16} />} label={tr("Paragraph", "Párrafo")} disabled={disabled} documentId={documentId}>
       <h3>{tr("Paragraph settings", "Ajustes del párrafo")}</h3>
       <Field label={tr("Alignment", "Alineación")}><select aria-label={tr("Alignment", "Alineación")} value={block.textAlign || "left"} onChange={e => formatChain(editor).setTextAlign(e.target.value).run()}>
         {[['left','Left','Izquierda'],['center','Center','Centro'],['right','Right','Derecha'],['justify','Justify','Justificado']].map(([value,en,es]) => <option key={value} value={value}>{tr(en,es)}</option>)}
@@ -79,7 +80,7 @@ export default function EditorFormatting({ editor, disabled, documentId, spanish
       </div>
       <p>{tr("Indent with Alt/Option + Shift + ←/→. Use Tab and Shift+Tab inside lists.", "Sangría: Alt/Option + Mayús + ←/→. Tab y Mayús+Tab dentro de listas.")}</p>
     </FormattingPanel>
-    <FormattingPanel label={tr("Document style", "Estilo del documento")} disabled={disabled} documentId={documentId}>
+    <FormattingPanel icon={<BookOpen size={16} />} label={tr("Document style", "Estilo del documento")} disabled={disabled} documentId={documentId}>
       <h3>{tr("Document typography", "Tipografía del documento")}</h3>
       <Field label={tr("Default font", "Fuente predeterminada")}><select aria-label={tr("Default font", "Fuente predeterminada")} value={doc.fontFamily} onChange={e => updateDocument("fontFamily", e.target.value)}>
         {Object.keys(FONT_FAMILIES).map(key => <option value={key} key={key}>{names[key as keyof typeof names][spanish ? 1 : 0]}</option>)}

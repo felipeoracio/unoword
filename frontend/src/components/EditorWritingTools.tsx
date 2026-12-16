@@ -84,7 +84,7 @@ export default function EditorWritingTools(props: Props) {
     finally { setPrinting(false); }
   }
   return <>
-    <FormattingPanel label={tr("Editing", "Edición")} disabled={busy} documentId={documentId}>
+    <FormattingPanel icon={<Search size={16} />} label={tr("Editing", "Edición")} disabled={busy} documentId={documentId}>
       <h3>{tr("Writing tools", "Herramientas de escritura")}</h3>
       <div className="uw-writing-tool-actions" onClick={event => { (event.currentTarget.closest("[popover]") as HTMLElement | null)?.hidePopover(); }}>
         <button type="button" onClick={() => showSearch(false)}>{tr("Find", "Buscar")}</button>

@@ -121,7 +121,7 @@ module.exports=async({page,canvas,context,documents,activity,requests,errors,set
  await page.locator('.uw-editor-paper-scroll').evaluate(el=>el.scrollTop=el.scrollHeight/2);
  await preserveCycle('Long document at middle: selection/scroll stable throughout every frame');
 
- // Paused session identity/time are immutable under presentation and paused typing.
+ // Focus alone preserves pause. Typing resumes the same session and credits only the new words.
  const pause=page.getByRole('button',{name:'Pause Session',exact:true});
  if(await page.getByRole('button',{name:'Start Session',exact:true}).isVisible())await page.getByRole('button',{name:'Start Session',exact:true}).click();
  if(await page.getByRole('button',{name:'Resume Session',exact:true}).isVisible())await page.getByRole('button',{name:'Resume Session',exact:true}).click();
@@ -131,13 +131,19 @@ module.exports=async({page,canvas,context,documents,activity,requests,errors,set
  const paused=[...activity.values()].find(a=>a.document_id===doc().id&&a.timer?.status==='paused');assert.ok(paused);
  const pausedIds=[...activity.keys()],pausedWords=paused.typed_words,pausedTime=paused.timer.active_ms;
  await preserveCycle('Paused session: enter/exit preserves content and selection');
+ assert.equal(activity.get(paused.id).timer.status,'paused');
+ assert.equal(activity.get(paused.id).timer.active_ms,pausedTime);
+ assert.equal(activity.get(paused.id).typed_words,pausedWords);
  await canvas.press('ControlOrMeta+End');await toggle();await page.keyboard.type(' Paused words remain in my draft.',{delay:10});await saved();
- assert.deepEqual([...activity.keys()],pausedIds);assert.equal(activity.get(paused.id).typed_words,pausedWords);assert.equal(activity.get(paused.id).timer.active_ms,pausedTime);assert.equal(activity.get(paused.id).timer.status,'paused');
+ await until(()=>activity.get(paused.id)?.timer?.status==='active','typing resumes paused session');
+ assert.deepEqual([...activity.keys()],pausedIds);
+ assert.equal(activity.get(paused.id).typed_words,pausedWords+6);
+ assert.ok(activity.get(paused.id).timer.active_ms>=pausedTime);
  await page.keyboard.press('Escape');await settle();
- pass('Paused typing saved without adding session words/time or restarting the session');
+ await pause.waitFor();
+ assert.equal(activity.get(paused.id).typed_words,pausedWords+6);
+ pass('Typing in Focus resumes the paused session and counts six words exactly once');
 
- await page.getByRole('button',{name:'Resume Session',exact:true}).click();
- await until(()=>activity.get(paused.id)?.timer?.status==='active','resumed session');
  const start=Date.now(),initialActive=activity.get(paused.id).timer.active_ms,requestStart=requests.length;
  await preserveCycle('Active session: Focus never pauses, ends or duplicates activity');
  assert.equal(activity.get(paused.id).timer.status,'active');

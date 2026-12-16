@@ -81,6 +81,7 @@ import {
   List,
   ListOrdered,
   ListChecks,
+  ListCollapse,
   Quote,
   Link2,
   Minus,
@@ -137,6 +138,7 @@ import "@/styles/editor-canvas.css";
 import "@/styles/editor-formatting.css";
 import "@/styles/editor-media.css";
 import "@/styles/studio-coaching.css";
+import "@/styles/editor-desktop.css";
 
 const spanish: Record<string, string> = {
   "Your writing space": "Tu espacio de escritura",
@@ -518,6 +520,10 @@ export default function WritingEditor() {
   const [folderError, setFolderError] = useState("");
   const [renameFolderId, setRenameFolderId] = useState<string | null>(null);
   const [folderBusy, setFolderBusy] = useState(false);
+  const [compactLibrary, setCompactLibrary] = useState(() => {
+    try { return localStorage.getItem("uno-compact-document-list") === "1"; }
+    catch { return false; }
+  });
   const [toolbarVersion, setToolbarVersion] = useState(0);
   const requestedDocument = new URLSearchParams(routeLocation.search).get("document");
   const displayedDocument = requestedDocument && !documentInitialized ? requestedDocument : ws.selected;
@@ -1995,6 +2001,19 @@ export default function WritingEditor() {
           >
             <div className="uw-editor-sidebar-heading">
               <span>{t("Library")}</span>
+              <button type="button" className="uw-editor-icon uw-library-density"
+                aria-label={language === "es" ? "Lista compacta" : "Compact document list"}
+                aria-pressed={compactLibrary}
+                title={compactLibrary
+                  ? (language === "es" ? "Mostrar vistas previas" : "Show document previews")
+                  : (language === "es" ? "Ocultar vistas previas" : "Hide document previews")}
+                onClick={() => {
+                  setCompactLibrary(!compactLibrary);
+                  try { localStorage.setItem("uno-compact-document-list", compactLibrary ? "0" : "1"); }
+                  catch { /* Keep the in-memory preference when storage is blocked. */ }
+                }}>
+                <ListCollapse size={17} aria-hidden="true" />
+              </button>
               <button
                 className="uw-editor-icon uw-mobile-only"
                 onClick={() => setLeft(false)}
@@ -2143,7 +2162,7 @@ export default function WritingEditor() {
                 </details>
               </div>
             ))}
-            <div className="uw-editor-document-list" aria-label="Documents">
+            <div className="uw-editor-document-list" data-compact={compactLibrary} aria-label="Documents">
               {filtered.map((d) => (
                 <div key={d.id} className="uw-editor-library-item">
                   <button
@@ -2160,7 +2179,7 @@ export default function WritingEditor() {
                       <strong>{d.title}</strong>
                       {d.dirty && <i aria-label="Unsynced changes" />}
                     </span>
-                    <small>
+                    <small className="uw-document-excerpt">
                       {d.plain_text.trim().slice(0, 65) ||
                         t("A little space for your next idea.")}
                     </small>
@@ -2349,7 +2368,7 @@ export default function WritingEditor() {
                 </>
               )}
               <button
-                className="uw-editor-icon"
+                className="uw-editor-icon uw-editor-focus-toggle"
                 aria-label={t(focus ? "Exit focus mode" : "Enter focus mode")}
                 aria-pressed={focus}
                 title={t(focus ? "Exit focus mode" : "Enter focus mode") + (focus ? " (Esc)" : "")}
@@ -2360,6 +2379,7 @@ export default function WritingEditor() {
                 }}
               >
                 {focus ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
+                <span>{focus ? t("Exit focus mode") : language === "es" ? "Enfoque" : "Focus"}</span>
               </button>
               <button
                 disabled={documentBusy}
@@ -2428,6 +2448,7 @@ export default function WritingEditor() {
                   {editor && <ImageControls editor={editor} documentId={`${userId}:${activeDocument.id}`} disabled={!editor.isEditable || documentBusy} spanish={language === "es"} />}
                   {editor && <TableControls editor={editor} documentId={`${userId}:${activeDocument.id}`} disabled={!editor.isEditable || documentBusy} spanish={language === "es"} />}
                   {editor && <EditorFormatting editor={editor} documentId={activeDocument.id} disabled={!editor.isEditable || documentBusy} spanish={language === "es"} selectionTools={selectionTools} onSelectionTools={setSelectionTools} />}
+                  <span className="uw-toolbar-break" aria-hidden="true" />
                   {toolbarButton(
                     "Bold (Ctrl/⌘ B)",
                     <Bold size={16} />,
@@ -2627,7 +2648,7 @@ export default function WritingEditor() {
                         ` · ${new Date(activeDocument.completed_at).toLocaleDateString(language)}`}
                     </p>
                   )}
-                  {(
+                  <div className="uw-editor-document-info">
                     <div className="uw-editor-document-meta" aria-hidden={focus || undefined}>
                       <span>
                         {t("Modified")}{" "}
@@ -2643,22 +2664,22 @@ export default function WritingEditor() {
                         )}
                       </span>
                     </div>
-                  )}
-                  <div className="uw-editor-body-actions">
-                    <span
-                      role="status"
-                      aria-live="polite"
-                      className="uw-editor-copy-status"
-                    >
-                      {copyResult?.documentId === activeDocument.id
-                        ? t(copyResult.message)
-                        : ""}
-                    </span>
-                    {copyButton(
-                      "body",
-                      !activeDocument.plain_text &&
-                        !containsDocumentImage(activeDocument.content),
-                    )}
+                    <div className="uw-editor-body-actions">
+                      <span
+                        role="status"
+                        aria-live="polite"
+                        className="uw-editor-copy-status"
+                      >
+                        {copyResult?.documentId === activeDocument.id
+                          ? t(copyResult.message)
+                          : ""}
+                      </span>
+                      {copyButton(
+                        "body",
+                        !activeDocument.plain_text &&
+                          !containsDocumentImage(activeDocument.content),
+                      )}
+                    </div>
                   </div>
                   <EditorContent editor={editor} />
                   {editor && <SelectionFormatting editor={editor} enabled={selectionTools && !documentBusy && activeDocument.status === "active" && activeDocument.completion_status !== "completed"} spanish={language === "es"} onLink={() => { setLinkHref(editor.getAttributes("link").href || ""); setLinkOpen(true); }} />}
@@ -2824,6 +2845,7 @@ export default function WritingEditor() {
               {t("Browse Documents")}
             </button>
           )}
+          <div className="uw-editor-session-strip">
           {activeDocument && (
             <section
               className="uw-editor-session-controls"
@@ -2936,7 +2958,8 @@ export default function WritingEditor() {
             >
               <strong>{sessionWords}</strong> {t("Session words")}
             </div>
-            <div>
+            <div className="uw-editor-daily">
+              <progress aria-label={language === "es" ? "Meta diaria" : "Daily goal"} max={Math.max(1, goal)} value={todayWords} />
               <strong>
                 {todayWords}/{goal}
               </strong>{" "}
@@ -3005,6 +3028,7 @@ export default function WritingEditor() {
               </div>
             )}
           </footer>
+          </div>
         </section>
         {right && (
           <aside

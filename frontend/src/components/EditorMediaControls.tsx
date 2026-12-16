@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import { NodeSelection, type Transaction } from "@tiptap/pm/state";
 import { closeHistory } from "@tiptap/pm/history";
+import { Table2, ImageIcon } from "lucide-react";
 import { FormattingPanel } from "./EditorFormatting";
 import { formatChain } from "@/lib/document-formatting";
 import { selectedImage } from "@/lib/selected-image";
@@ -42,7 +43,7 @@ export function ImageControls({ editor, disabled, documentId, spanish = false }:
     finally { editor.off("transaction", map); if (ticket === request.current) setBusy(false); }
   }
   if (!image) return null;
-  return <FormattingPanel label={tr("Image", "Imagen")} disabled={disabled} documentId={documentId}>
+  return <FormattingPanel icon={<ImageIcon size={16} />} label={tr("Image", "Imagen")} disabled={disabled} documentId={documentId}>
     <h3>{tr("Image layout", "Diseño de imagen")}</h3>
     <label className="uw-format-field"><span>{tr("Image description", "Descripción de imagen")}</span><input type="text" aria-label={tr("Image description", "Descripción de imagen")} maxLength={500} value={alt} onChange={e => setAlt(e.target.value)} onBlur={() => { if (alt !== image.node.attrs.alt) update({ alt }); }} /></label>
     <label className="uw-format-field"><span>{tr("Image alignment", "Alineación de imagen")}</span><select aria-label={tr("Image alignment", "Alineación de imagen")} value={image.node.attrs.align || "center"} onChange={e => update({ align: e.target.value })}>
@@ -82,7 +83,7 @@ export function TableControls({ editor, disabled, documentId, spanish = false }:
     ["Toggle header row", "Alternar encabezados", () => tableChain().toggleHeaderRow().run(), !size],
     ["Delete table", "Eliminar tabla", () => tableChain().deleteTable().run(), !size],
   ] as const;
-  return <FormattingPanel label={tr("Table", "Tabla")} disabled={disabled} documentId={documentId}>
+  return <FormattingPanel icon={<Table2 size={16} />} label={tr("Table", "Tabla")} disabled={disabled} documentId={documentId}>
     <h3>{size ? tr("Edit table", "Editar tabla") : tr("Insert table", "Insertar tabla")}</h3>
     {!size ? <form onSubmit={e => { e.preventDefault(); if (Number.isInteger(rows) && rows >= 1 && rows <= 100 && Number.isInteger(columns) && columns >= 1 && columns <= 20) insertDocumentTable(editor, rows, columns); }}>
       <label className="uw-format-field"><span>{tr("Rows", "Filas")}</span><input type="number" aria-label={tr("Table rows", "Filas de tabla")} min={1} max={100} value={rows} onChange={e => setRows(e.target.valueAsNumber)} required /></label>
