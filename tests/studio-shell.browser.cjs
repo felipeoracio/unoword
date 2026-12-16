@@ -142,7 +142,7 @@ const until = async fn => { for (let i=0;i<100;i++) { if (fn()) return; await sl
     failSave=true;
     await canvas.fill('Pending private writing must remain here when saving fails.');
     await page.locator('.uw-studio-sidebar').getByRole('link',{name:'Home',exact:true}).click();
-    await page.getByText('Your writing could not be saved safely.',{exact:false}).waitFor();
+    await page.getByText('Your latest changes are saved on this device, but cloud sync has not finished.',{exact:false}).waitFor();
     assert.equal(new URL(page.url()).pathname,'/editor');
     assert.match(await canvas.textContent(),/Pending private writing/);
     failSave=false;

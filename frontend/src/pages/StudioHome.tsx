@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { PenLine, Lightbulb, ArrowRight, RefreshCw, Sparkles, Flame, Target, FileText, Clock3, Check, Copy, X, Chrome } from "lucide-react";
+import { BookOpen, PenLine, Lightbulb, ArrowRight, RefreshCw, Sparkles, Flame, Target, FileText, Clock3, Check, Copy, X, Chrome } from "lucide-react";
 import AppShell from "@/components/studio/AppShell";
 import { StudioButton, StudioLink, StudioCard, StudioStatus } from "@/components/studio/StudioPrimitives";
 import Brand from "@/components/marketing/Brand";
-import { useStudioHome } from "@/lib/use-studio-home";
+import { resumeDraft, useStudioHome } from "@/lib/use-studio-home";
 import { useStudioPreferences } from "@/lib/studio-preferences";
 import { writingDates } from "@/lib/writing";
 import { useQuickPrompt } from "@/lib/use-quick-prompt";
@@ -22,7 +22,16 @@ import "@/styles/studio-home.css";
 
 const covers = [mountainCover, forestCover, lakeCover];
 
+const desktopQuery = "(min-width: 900px) and (pointer: fine)";
+function watchDesktop(update: () => void) {
+  const query = matchMedia(desktopQuery);
+  query.addEventListener("change", update);
+  return () => query.removeEventListener("change", update);
+}
+const isDesktop = () => matchMedia(desktopQuery).matches;
+
 export default function StudioHome() {
+  const desktop = useSyncExternalStore(watchDesktop, isDesktop, () => false);
   const home = useStudioHome(), { language } = useStudioPreferences(), navigate = useNavigate(), client = useQueryClient();
   const es = language === "es", t = (en: string, spanish: string) => es ? spanish : en;
   const [now, setNow] = useState(Date.now());
@@ -91,22 +100,62 @@ export default function StudioHome() {
   const percent=goal && written!==undefined?Math.min(100,Math.round(written/goal*100)):undefined;
   const reached=goal && written!==undefined && written>=goal;
   const documents=home.paid && !home.recent.isError ? home.recent.data : undefined;
+  const { draft, lastOpened } = resumeDraft(home.user.id, desktop && documents ? documents : []);
+  const draftLabel = lastOpened ? t("Last opened", "Último documento abierto") : t("Recently edited", "Editado recientemente");
+  const startPath = home.paid ? "/editor" : "/account#install";
+  const sync = <div className="uw-home-sync">
+    <StudioStatus tone={home.summary.isError ? "error" : !home.online ? "pending" : "neutral"}>
+      {!home.online ? t("Offline · last confirmed totals", "Sin conexión · últimos totales confirmados")
+        : home.summary.isError ? t("Progress unavailable · try refreshing", "Progreso no disponible · actualiza de nuevo")
+        : home.summary.isFetching ? t("Updating progress…", "Actualizando progreso…")
+        : summary ? t("Account progress updated", "Progreso de la cuenta actualizado")
+        : t("Loading progress…", "Cargando progreso…")}
+    </StudioStatus>
+    <StudioButton variant="ghost" disabled={!home.online || home.summary.isFetching} onClick={() => void home.refresh()}>
+      <RefreshCw aria-hidden="true" />{t("Refresh", "Actualizar")}
+    </StudioButton>
+  </div>;
   return <AppShell user={home.user}>
     <main className="uw-home" data-testid="studio-home">
-      <header className="uw-studio-page-header uw-home-welcome">
+      {desktop ? <>
+        <div className="uw-home-intro">
+          <h1>{greeting}</h1>
+          {sync}
+        </div>
+        <header className="uw-home-feature">
+          <div>
+            <p className="uw-studio-eyebrow">
+              <BookOpen size={17} aria-hidden="true" />
+              {draft ? draftLabel : t("Your writing space", "Tu espacio de escritura")}
+            </p>
+            <h2 dir="auto">{draft ? draft.title || t("Untitled", "Sin título")
+              : t("Every idea starts with UnoWord.", "Cada idea empieza con UnoWord.")}</h2>
+            {draft ? <p>
+              {t("Draft", "Borrador")} · {t("Edited", "Editado")} <time dateTime={draft.updated_at}>
+                {new Intl.DateTimeFormat(es ? "es" : "en", { timeZone: timezone, year: "numeric", month: "long", day: "numeric" }).format(new Date(draft.updated_at))}
+              </time>
+            </p> : <p>{home.paid ? t("Open the editor or find a prompt to get started.", "Abre el editor o elige una idea para empezar.")
+              : t("Track your writing with the Chrome extension. The built-in editor requires Pro.", "Registra tu escritura con la extensión de Chrome. El editor integrado requiere Pro.")}</p>}
+            <div className="uw-home-actions">
+              <StudioLink to={recoveryPath(draft ? "/editor?document=" + encodeURIComponent(draft.id) : startPath)}>
+                {draft ? t("Continue writing", "Seguir escribiendo") : t("Start Writing", "Empezar a escribir")}<ArrowRight aria-hidden="true" />
+              </StudioLink>
+              <StudioLink variant="outline" to="/ideas"><Lightbulb aria-hidden="true" />{t("Get Ideas", "Obtener ideas")}</StudioLink>
+            </div>
+          </div>
+        </header>
+      </> : <header className="uw-studio-page-header uw-home-welcome">
         <div><p className="uw-studio-eyebrow">{t("Every idea starts with UnoWord.", "Cada idea empieza con UnoWord.")}</p>
           <h1>{greeting}</h1><p>{t("A little space. A fresh thought. Your words.", "Un poco de espacio. Una nueva idea. Tus palabras.")}</p>
           <div className="uw-home-actions">
-            <StudioLink to={recoveryPath(home.paid?"/editor":"/account#install")}><PenLine aria-hidden="true" />{t("Start Writing", "Empezar a escribir")}<ArrowRight aria-hidden="true" /></StudioLink>
+            <StudioLink to={recoveryPath(startPath)}><PenLine aria-hidden="true" />{t("Start Writing", "Empezar a escribir")}<ArrowRight aria-hidden="true" /></StudioLink>
             <StudioLink variant="outline" to="/ideas"><Lightbulb aria-hidden="true" />{t("Get Ideas", "Obtener ideas")}</StudioLink>
           </div>
           <p className="uw-home-start-note">{home.paid?t("Return to your unfinished writing, or begin a new draft in the editor.","Continúa tu escritura pendiente o empieza un nuevo borrador en el editor."):t("Use the Chrome extension to track writing in supported apps. The built-in editor requires Pro.","Usa la extensión de Chrome para registrar tu escritura en aplicaciones compatibles. El editor integrado requiere Pro.")}</p>
         </div>
-      </header>
+      </header>}
       <div className="uw-home-content">
-        <div className="uw-home-sync"><StudioStatus tone={home.summary.isError?"error":!home.online?"pending":"neutral"}>
-          {!home.online?t("Offline · last confirmed totals", "Sin conexión · últimos totales confirmados"):home.summary.isError?t("Progress unavailable · try refreshing", "Progreso no disponible · actualiza de nuevo"):home.summary.isFetching?t("Updating progress…", "Actualizando progreso…"):summary?t("Account progress updated", "Progreso de la cuenta actualizado"):t("Loading progress…", "Cargando progreso…")}
-        </StudioStatus><StudioButton variant="ghost" disabled={!home.online || home.summary.isFetching} onClick={()=>void home.refresh()}><RefreshCw aria-hidden="true" />{t("Refresh", "Actualizar")}</StudioButton></div>
+        {!desktop && sync}
         <div className="uw-home-overview">
           <StudioCard className="uw-home-prompt" id="home-prompt" tabIndex={-1}>
             <img className="uw-home-prompt-art" src={promptArt} alt="" width="1200" height="800" />
@@ -131,11 +180,11 @@ export default function StudioHome() {
             <Link className="uw-home-text-link" to="/progress">{t("View progress details", "Ver detalles del progreso")}<ArrowRight size={15} aria-hidden="true" /></Link>
           </StudioCard>
         </div>
-        <section className="uw-home-recent" aria-labelledby="recent-heading"><div className="uw-home-section-heading"><h2 id="recent-heading"><FileText size={23} aria-hidden="true" />{t("Recent Writing", "Escritura reciente")}</h2>{home.paid && <Link className="uw-home-text-link" to="/projects">{t("View Library", "Ver biblioteca")}<ArrowRight size={16} aria-hidden="true" /></Link>}</div>
+        <section className="uw-home-recent" aria-labelledby="recent-heading"><div className="uw-home-section-heading"><h2 id="recent-heading"><FileText size={23} aria-hidden="true" />{t("Recent Writing", "Escritura reciente")}</h2>{home.paid && <Link className="uw-home-text-link" to={recoveryPath(desktop ? "/library" : "/projects")}>{t("View Library", "Ver biblioteca")}<ArrowRight size={16} aria-hidden="true" /></Link>}</div>
           {!home.paid ? <StudioCard className="uw-home-free"><Chrome size={26} aria-hidden="true" /><div><h3>{t("Your writing habit starts here.", "Tu hábito de escritura empieza aquí.")}</h3><p>{t("Track words, set goals, and explore unlimited Quick Prompts for free. The editor and document library are Pro features.", "Registra palabras, fija metas y explora ideas rápidas ilimitadas gratis. El editor y la biblioteca de documentos son funciones Pro.")}</p><Link className="uw-home-text-link" to="/account#install">{t("Set up the extension", "Configurar la extensión")}<ArrowRight size={16} aria-hidden="true" /></Link></div></StudioCard>
             : home.recent.isError ? <StudioCard className="uw-home-empty"><p role="status">{t("Recent writing could not be loaded. Your documents have not been changed.","No se pudo cargar la escritura reciente. Tus documentos no han cambiado.")}</p><Link to="/editor">{t("Open writing editor", "Abrir editor")}</Link></StudioCard>
             : !documents ? <p role="status">{t("Loading your recent writing…", "Cargando tu escritura reciente…")}</p>
-            : documents.length ? <div className="uw-home-document-grid">{documents.map((document,index)=><StudioCard className="uw-home-document" key={document.id}>
+            : documents.length ? <div className="uw-home-document-grid">{documents.slice(0,3).map((document,index)=><StudioCard className="uw-home-document" key={document.id}>
               <Link to={recoveryPath("/editor?document="+encodeURIComponent(document.id))}><img src={covers[index%covers.length]} alt="" width="960" height="640" loading="lazy" /><div><h3>{document.title || t("Untitled", "Sin título")}</h3><span>{document.completion_status==="completed"?t("Completed", "Completado"):t("Draft", "Borrador")}</span><p>{t("Edited", "Editado")} <time dateTime={document.updated_at}>{new Intl.DateTimeFormat(es?"es":"en",{timeZone:timezone,month:"short",day:"numeric"}).format(new Date(document.updated_at))}</time></p></div><ArrowRight size={17} aria-hidden="true" /></Link>
             </StudioCard>)}</div> : <StudioCard className="uw-home-empty"><img src={emptyArt} alt="" width="1000" height="700" /><div><h3>{t("A little space for your next idea.", "Un poco de espacio para tu próxima idea.")}</h3><p>{t("Your recent writing will appear here. Open the editor to start a draft, or explore your library.","Tu escritura reciente aparecerá aquí. Abre el editor para empezar un borrador o explora tu biblioteca.")}</p><Link className="uw-home-text-link" to="/editor">{t("Start Writing", "Empezar a escribir")}<ArrowRight size={16} aria-hidden="true" /></Link></div></StudioCard>}
         </section>

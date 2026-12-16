@@ -151,7 +151,7 @@ export const sessionClock = (
 
 export const FRESH_DOCUMENT = "__new__";
 export function documentToReopen(
-  documents: WritingDocument[],
+  documents: Pick<WritingDocument, "id" | "status" | "completion_status">[],
   previous: string | null,
 ): string | null {
   if (previous === FRESH_DOCUMENT) return null;

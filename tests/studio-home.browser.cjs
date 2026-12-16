@@ -18,6 +18,8 @@ const until=async f=>{for(let i=0;i<150;i++){if(f())return;await wait(100);}thro
   const docs=new Map(),activity=new Map(),requests=[],errors=[];
   const make=(id,title,completion_status='draft',status='active',user_id=A)=>({id,user_id,title,content:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Original writing that must stay intact.'}]}]},plain_text:'Original writing that must stay intact.',completion_status,status,folder_id:null,favorite:false,ai_allowed:false,revision:1,mutation_id:crypto.randomUUID(),created_at:stamp(),updated_at:stamp()});
   const first=make('00000000-0000-4000-8000-000000000101','A small beginning'),second=make('00000000-0000-4000-8000-000000000102','Remembering the journey'),completed=make('00000000-0000-4000-8000-000000000103','A finished chapter','completed');
+  second.updated_at=new Date(Date.now()-86400000).toISOString();
+  completed.updated_at=new Date(Date.now()+1000).toISOString();
   for(const d of [first,second,completed,make('00000000-0000-4000-8000-000000000104','Trashed writing','draft','trashed'),make('00000000-0000-4000-8000-000000000105','Archived writing','draft','archived'),make('00000000-0000-4000-8000-000000000201','Another account’s writing','draft','active',B)])docs.set(d.id,d);
   const projects=require('./helpers/project-fixture.cjs').projectsFixture(()=>owner,()=>[...docs.values()]);
   for(const [id,name] of [[NOVEL,'My Novel'],[MEMOIR,'My Memoir']])projects('/workspace/projects/'+id,'PUT',{name,description:'Private project',project_type:'novel',status:'in_progress',goals:{},preferences:{},revision:0,mutation_id:crypto.randomUUID()});
@@ -92,7 +94,25 @@ const until=async f=>{for(let i=0;i<150;i++){if(f())return;await wait(100);}thro
   await page.getByText('You reached today’s goal.',{exact:false}).waitFor();
   conflict=true;await page.getByRole('button',{name:'Edit daily goal',exact:true}).click();await page.getByRole('spinbutton',{name:'Words per day',exact:true}).fill('800');await page.getByRole('button',{name:'Save goal',exact:true}).click();await page.getByRole('alert').filter({hasText:'another device'}).waitFor();assert.equal(prefs.daily_goal,600);await page.getByRole('button',{name:'Close goal settings',exact:true}).click();
   // The primary action restores existing writing without creating a new draft.
-  const initialCount=docs.size;await page.getByRole('link',{name:'Start Writing',exact:true}).click();await page.waitForFunction(expected=>document.querySelector('[aria-label="Rename document"]')?.value===expected,first.title);assert.equal(docs.size,initialCount);
+  const resume=page.getByRole('link',{name:'Continue writing',exact:true});
+  const newDraft=page.locator('.uw-studio-sidebar').getByRole('button',{name:'New document',exact:true});
+  await resume.waitFor();
+  await page.getByText('Recently edited',{exact:true}).waitFor();
+  assert.equal(await resume.getAttribute('href'),'/editor?document='+first.id);
+  assert.equal(await page.locator('.uw-home-feature h2').textContent(),first.title);
+  assert.ok(await newDraft.isVisible());
+  assert.equal(await home.getByRole('link',{name:'View Library',exact:true}).getAttribute('href'),'/library');
+  assert.equal(requests.some(r=>r.key.startsWith('/workspace/documents/')),false,'No draft bodies on Home');
+  await page.setViewportSize({width:768,height:1000});
+  await home.getByRole('link',{name:'Start Writing',exact:true}).waitFor();
+  assert.ok(!await newDraft.isVisible());
+  await page.setViewportSize({width:1440,height:1000});
+  // A selected older draft takes precedence over the latest edit.
+  await page.evaluate(({key,id})=>localStorage.setItem(key,id),{key:'uno-writing-selected:'+A,id:second.id});
+  await page.reload();await resume.waitFor();
+  assert.equal(await resume.getAttribute('href'),'/editor?document='+second.id);
+  await page.getByText('Last opened',{exact:true}).waitFor();
+  const initialCount=docs.size;await resume.click();await page.waitForFunction(expected=>document.querySelector('[aria-label="Rename document"]')?.value===expected,second.title);assert.equal(docs.size,initialCount);
   await page.locator('.uw-studio-sidebar').getByRole('link',{name:'Home',exact:true}).click();await home.waitFor();
   // Direct links open the requested document without switching a writing workspace, including completed read-only documents.
   await page.getByRole('link',{name:'A small beginning',exact:false}).click();await page.getByRole('textbox',{name:'Rename document',exact:true}).waitFor();
@@ -102,6 +122,18 @@ const until=async f=>{for(let i=0;i<150;i++){if(f())return;await wait(100);}thro
   await page.getByRole('link',{name:'A finished chapter',exact:false}).click();await page.getByRole('textbox',{name:'Rename document',exact:true}).waitFor();
   assert.equal(await page.getByRole('textbox',{name:'Rename document',exact:true}).inputValue(),completed.title);
   await page.waitForFunction(()=>document.querySelector('.tiptap')?.getAttribute('contenteditable')==='false');
+  await page.locator('.uw-studio-sidebar').getByRole('link',{name:'Home',exact:true}).click();await home.waitFor();
+  await page.waitForFunction(()=>!document.querySelector('.uw-home-prompt-content button')?.disabled);
+  await home.getByRole('link',{name:'A finished chapter',exact:false}).waitFor();
+  assert.equal(await resume.count(),0,'A completed selection never becomes the resume target');
+  await newDraft.click();
+  await page.waitForURL('**/editor?document=*');
+  await until(()=>docs.size===initialCount+1);
+  const blankId=new URL(page.url()).searchParams.get('document');
+  assert.equal(docs.get(blankId).title,'Untitled');
+  assert.equal(docs.get(blankId).plain_text.trim(),'');
+  await page.reload();await page.getByRole('textbox',{name:'Rename document',exact:true}).waitFor();
+  assert.equal(docs.size,initialCount+1,'Reload does not repeat the blank draft request');
   await page.locator('.uw-studio-sidebar').getByRole('link',{name:'Home',exact:true}).click();await home.waitFor();
   await page.waitForFunction(()=>!document.querySelector('.uw-home-prompt-content button')?.disabled);
   const before=docs.size;const useTitle=await prompt.textContent();await page.getByRole('button',{name:'Use This Prompt',exact:true}).click();
@@ -128,6 +160,9 @@ const until=async f=>{for(let i=0;i<150;i++){if(f())return;await wait(100);}thro
   // Account switching clears private Home results before reloading another identity.
   owner=B;await page.evaluate(()=>window.dispatchEvent(new StorageEvent('storage',{key:'uno-writing-identity',newValue:null})));await page.getByRole('link',{name:'Another account’s writing',exact:false}).waitFor();assert.equal(await page.getByRole('link',{name:'A small beginning',exact:false}).count(),0);
   pro=false;await page.getByRole('button',{name:'Refresh',exact:true}).click();await page.getByText('Your writing habit starts here.',{exact:true}).waitFor();assert.equal(await page.getByRole('link',{name:'Another account’s writing',exact:false}).count(),0);assert.equal(await page.getByRole('link',{name:'Start Writing',exact:true}).getAttribute('href'),'/account#install');
+  assert.equal(await newDraft.count(),0);
+  assert.equal(await page.locator('.uw-home-feature').getByText('Another account’s writing',{exact:true}).count(),0);
+  assert.equal(await resume.count(),0);
   assert.ok((await home.textContent()).includes('7 days'));await page.getByRole('button',{name:'Use This Prompt',exact:true}).click();assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),await prompt.textContent());
   assert.equal(requests.some(r=>r.key==='/workspace/assistant'||r.key==='/ai/suggestion'||r.key.includes('checkout')),false);
   assert.deepEqual(errors,[]);

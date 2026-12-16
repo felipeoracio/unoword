@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, type ReactNode, type CSSProperties, type MouseEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { House, PenLine, Lightbulb, ChartNoAxesColumnIncreasing, LibraryBig, Settings2, Award, Menu, X, Moon, Sun, ArrowUpRight, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { House, PenLine, Plus, Lightbulb, ChartNoAxesColumnIncreasing, LibraryBig, Settings2, Award, Menu, X, Moon, Sun, ArrowUpRight, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import type { AuthUser } from "@/lib/auth-types";
+import { prepareBlankDraft } from "@/lib/editor-launch";
 import { recoveryPath } from "@/lib/domain-recovery";
 import { useStudioPreferences, type StudioLanguage, type StudioTheme } from "@/lib/studio-preferences";
 import { StudioButton } from "./StudioPrimitives";
@@ -9,6 +10,7 @@ import { studioArtwork } from "@/lib/studio-artwork";
 import { revealOpacity } from "@/lib/motion";
 import "@/styles/studio.css";
 import "@/styles/navigation-motion.css";
+import "@/styles/studio-desktop.css";
 
 type Props = {
   user: Pick<AuthUser, "id" | "ai_access">;
@@ -30,6 +32,7 @@ export default function AppShell({ user, children, editor = false, focusMode = f
     try { return localStorage.getItem("uno-studio-navigation-compact") === "1"; }
     catch { return false; }
   });
+  const [launchFailed, setLaunchFailed] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const departure = useRef(false);
   const dialog = useRef<HTMLDialogElement>(null), trigger = useRef<HTMLButtonElement>(null);
@@ -123,6 +126,19 @@ export default function AppShell({ user, children, editor = false, focusMode = f
         <img src="/brand/unoword.svg" alt="" width="40" height="40" />
         <span>Uno<span>Word</span></span>
       </Link>
+      {!mobile && !editor && paid && <>
+        <StudioButton className="uw-studio-new-draft" aria-label={t("New document", "Nuevo documento")}
+          title={collapsed ? t("New document", "Nuevo documento") : undefined}
+          onClick={() => {
+            try { navigate(recoveryPath(prepareBlankDraft(user.id))); }
+            catch { setLaunchFailed(true); }
+          }}>
+          <Plus aria-hidden="true" /><span>{t("New document", "Nuevo documento")}</span>
+        </StudioButton>
+        {launchFailed && <p role="alert" className="uw-studio-launch-error">
+          {t("Open Write to start a new document.", "Abre Escribir para crear un documento.")}
+        </p>}
+      </>}
       <nav id={mobile ? undefined : navigationId} aria-label={t("Writing studio", "Estudio de escritura")}>
         {[items, secondary].map((group, index) => <div className="uw-studio-nav-group" key={index}>
           {group.map(({ id, label, href, icon: Icon, ...item }) => <Link

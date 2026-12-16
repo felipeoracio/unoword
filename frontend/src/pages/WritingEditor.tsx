@@ -43,7 +43,7 @@ import WritingTour from "@/components/onboarding/WritingTour";
 import WritingTask from "@/components/WritingTask";
 import { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { promptDraft, consumePromptDraft } from "@/lib/editor-launch";
+import { readDraftLaunch, consumeDraftLaunch } from "@/lib/editor-launch";
 import { EditorContent, useEditor, type JSONContent } from "@tiptap/react";
 import AppShell from "@/components/studio/AppShell";
 import { StudioStatus } from "@/components/studio/StudioPrimitives";
@@ -1267,19 +1267,21 @@ export default function WritingEditor() {
   homeLaunchAction.current = { ws, createDocument, language, navigate };
   useEffect(() => {
     const { ws, createDocument, language, navigate } = homeLaunchAction.current;
-    const nonce = new URLSearchParams(routeLocation.search).get("prompt");
+    const params = new URLSearchParams(routeLocation.search);
+    const kind = params.has("blank") ? "blank" : "prompt";
+    const nonce = params.get(kind);
     if (!nonce || !userId || !ws.user?.ai_access || ws.loading || !documentInitialized || documentBusy) return;
     const request = userId + ":" + nonce;
     if (homeLaunch.current === request) return;
     homeLaunch.current = request;
-    const chosen = promptDraft(nonce, userId);
-    if (!chosen) { ws.setError(language === "es" ? "Esta idea ya se abrió o caducó. Vuelve a Inicio para elegir otra." : "This prompt was already opened or has expired. Return Home to choose another."); return; }
+    const chosen = readDraftLaunch(nonce, userId, kind);
+    if (!chosen) { ws.setError(language === "es" ? "Esta solicitud ya se usó o caducó. Vuelve a Inicio e inténtalo de nuevo." : "This request was already used or expired. Return Home to try again."); return; }
     void (async () => {
       if (!(await ws.flushWrites())) return;
-      const document = await createDocument(chosen.text);
+      const document = await createDocument(chosen.kind === "blank" ? (language === "es" ? "Sin título" : "Untitled") : chosen.text);
       if (!document || ownerRef.current !== userId) return;
-      consumePromptDraft(nonce);
-      setQuickPrompt(chosen.text); setRight(true);
+      consumeDraftLaunch(nonce);
+      if (chosen.kind === "prompt") { setQuickPrompt(chosen.text); setRight(true); }
       navigate(recoveryPath("/editor?document=" + encodeURIComponent(document.id)), { replace:true });
     })().catch(()=>ws.setError(language === "es" ? "No se pudo abrir el borrador. Tu escritura se conserva." : "The draft could not be opened. Your writing is preserved."));
   }, [userId, ws.user?.ai_access, ws.loading, documentInitialized, documentBusy, routeLocation.search, setRight]);

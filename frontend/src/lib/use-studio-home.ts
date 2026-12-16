@@ -1,10 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "./api";
-import type { WritingDocument } from "./writing";
+import { documentToReopen, type WritingDocument } from "./writing";
 import { useStudioAccount } from "./use-studio-account";
 import { useAccountWriting, type WritingPreferences } from "./use-account-writing";
 
 export type RecentWriting = Pick<WritingDocument, "id" | "user_id" | "title" | "status" | "completion_status" | "updated_at">;
+
+/** Match the editor selection only against this account's active draft metadata. */
+export function resumeDraft(owner: string, documents: RecentWriting[]) {
+  if (!documents.length) return { draft: undefined, lastOpened: false };
+  let selected: string | null = null;
+  try { selected = localStorage.getItem(`uno-writing-selected:${owner}`); }
+  catch { /* Private browsing can block storage. */ }
+  const id = documentToReopen(documents, selected);
+  return { draft: documents.find(row => row.id === id), lastOpened: !!id && id === selected };
+}
 
 /** Read-only Home queries. Mounting Home never starts sessions or creates drafts. */
 export function useStudioHome() {
@@ -24,7 +34,7 @@ export function useStudioHome() {
       const result = await apiGet<RecentWriting[]>("/workspace/documents?offset=0");
       if (!Array.isArray(result) || result.some(row => row.user_id !== owner)) throw Error("account_changed");
       return result.filter(row => row.status === "active")
-        .sort((a,b) => b.updated_at.localeCompare(a.updated_at)).slice(0,3);
+        .sort((a,b) => b.updated_at.localeCompare(a.updated_at));
     }, enabled: !!owner && paid && online, retry: false, gcTime: 0,
     refetchInterval: 15000, refetchOnWindowFocus: true, refetchOnReconnect: true });
   return { user, account, owner, paid, online, preferences, summary, recent, timezone,
