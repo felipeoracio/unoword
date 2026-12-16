@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { BookOpen, PenLine, Lightbulb, ArrowRight, RefreshCw, Sparkles, Flame, Target, FileText, Clock3, Check, Copy, X, Chrome } from "lucide-react";
 import AppShell from "@/components/studio/AppShell";
 import { StudioButton, StudioLink, StudioCard, StudioStatus } from "@/components/studio/StudioPrimitives";
 import Brand from "@/components/marketing/Brand";
+import { useStudioDesktop } from "@/lib/use-studio-desktop";
 import { resumeDraft, useStudioHome } from "@/lib/use-studio-home";
 import { useStudioPreferences } from "@/lib/studio-preferences";
 import { writingDates } from "@/lib/writing";
@@ -22,16 +23,8 @@ import "@/styles/studio-home.css";
 
 const covers = [mountainCover, forestCover, lakeCover];
 
-const desktopQuery = "(min-width: 900px) and (pointer: fine)";
-function watchDesktop(update: () => void) {
-  const query = matchMedia(desktopQuery);
-  query.addEventListener("change", update);
-  return () => query.removeEventListener("change", update);
-}
-const isDesktop = () => matchMedia(desktopQuery).matches;
-
 export default function StudioHome() {
-  const desktop = useSyncExternalStore(watchDesktop, isDesktop, () => false);
+  const desktop = useStudioDesktop();
   const home = useStudioHome(), { language } = useStudioPreferences(), navigate = useNavigate(), client = useQueryClient();
   const es = language === "es", t = (en: string, spanish: string) => es ? spanish : en;
   const [now, setNow] = useState(Date.now());

@@ -112,7 +112,7 @@ export default function WritingTour({
   sessionActive: boolean;
   goal: number;
   saveGoal: (value: number) => void;
-  openAssistant: () => void;
+  openAssistant: (step: string) => void;
 }) {
   const { progress, update, notice } = useTourProgress(owner);
   const launcherKey = `uno-tour-launch-hidden:${owner}`;
@@ -178,7 +178,7 @@ export default function WritingTour({
       stepRef.current = step;
     }
     if (["goal", "suggestion", "profile"].includes(step))
-      context.current.openAssistant();
+      context.current.openAssistant(step);
     const target = targets[step];
     if (!target) return;
     let marked: Element | null = null;

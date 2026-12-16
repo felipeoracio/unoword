@@ -139,6 +139,9 @@ import "@/styles/editor-formatting.css";
 import "@/styles/editor-media.css";
 import "@/styles/studio-coaching.css";
 import "@/styles/editor-desktop.css";
+import "@/styles/assistant-desktop.css";
+import { useStudioDesktop } from "@/lib/use-studio-desktop";
+import AssistantModes, { type AssistantMode } from "@/components/studio/AssistantModes";
 
 const spanish: Record<string, string> = {
   "Your writing space": "Tu espacio de escritura",
@@ -427,11 +430,14 @@ export default function WritingEditor() {
       localStorage.getItem("uno-writing-theme") ||
       (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"),
   );
+  const desktop = useStudioDesktop();
+  const [assistantMode, setAssistantMode] = useState<AssistantMode>("suggestions");
   const { focus, setFocus, rootRef: focusRoot } = useFocusMode();
   const { left, setLeft, right, setRight, compact, overlayOpen,
     libraryRef, assistantRef, libraryTrigger, assistantTrigger, toggleLibrary, toggleAssistant, closePanel } = useEditorPanels({ focus, setFocus });
   useEffect(() => {
     if (new URLSearchParams(routeLocation.search).get("assistant") === "1") {
+      setAssistantMode("suggestions");
       setRight(true);
       setFocus(false);
     }
@@ -457,6 +463,11 @@ export default function WritingEditor() {
     )
       ? aiUsage.data
       : null;
+  const suggestionsExhausted = usage?.remaining === 0 ||
+    (!usage?.legacy_shared && usage?.suggestions_monthly_remaining === 0);
+  const guidanceExhausted = usage?.legacy_shared
+    ? usage.remaining === 0
+    : usage?.guidance_monthly_remaining === 0;
   const [now, setNow] = useState(Date.now());
   const [extensionSessions, setExtensionSessions] = useState<
     { id: string; startedAt: number; typedWords: number }[]
@@ -1287,7 +1298,7 @@ export default function WritingEditor() {
       const document = await createDocument(chosen.kind === "blank" ? (language === "es" ? "Sin título" : "Untitled") : chosen.text);
       if (!document || ownerRef.current !== userId) return;
       consumeDraftLaunch(nonce);
-      if (chosen.kind === "prompt") { setQuickPrompt(chosen.text); setRight(true); }
+      if (chosen.kind === "prompt") { setQuickPrompt(chosen.text); setAssistantMode("prompts"); setRight(true); }
       navigate(recoveryPath("/editor?document=" + encodeURIComponent(document.id)), { replace:true });
     })().catch(()=>ws.setError(language === "es" ? "No se pudo abrir el borrador. Tu escritura se conserva." : "The draft could not be opened. Your writing is preserved."));
   }, [userId, ws.user?.ai_access, ws.loading, documentInitialized, documentBusy, routeLocation.search, setRight]);
@@ -1907,6 +1918,40 @@ export default function WritingEditor() {
         <Link to="/account?plan=pro">{t("View Plans")}</Link>
       </main>
     );
+
+  const assistantContext = right && (
+    <div className="uw-assistant-context" hidden={desktop && assistantMode === "prompts"}>
+      <label className="uw-suggestion-project">{language === "es" ? "Sugerencia para" : "Suggestion for"}
+        <select aria-label={language === "es" ? "Proyecto de la sugerencia" : "Suggestion project"}
+          value={suggestionProject || ""} disabled={!projects.ready || aiBusy || aiProjectLinkPending}
+          onChange={event => setSuggestionProject(event.target.value || null)}>
+          <option value="">{aiProjectLinkPending ? (language === "es" ? "Abriendo proyecto…" : "Opening project…") : (language === "es" ? "Escritura general" : "General writing")}</option>
+          {projects.state?.projects.filter(project => project.status !== "archived").map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
+        </select>
+      </label>
+      <button type="button" className="uw-ai-project-manage" onClick={() => setProjectOpen(true)}>{language === "es" ? "Gestionar proyectos de IA" : "Manage AI projects"}</button>
+      {activeDocument && <DocumentAIContext key={`${userId}:${activeDocument.id}`} document={activeDocument}
+        projects={projects.state?.projects || []} assigned={activeDocument.ai_context_project_ids ?? projects.ids("document", activeDocument.id)}
+        ready={projects.ready && ws.online && !documentBusy} spanish={language === "es"} onSave={saveDocumentAIContext} />}
+      <details className="uw-ai-context-options" data-ai-context-options>
+        <summary>{language === "es" ? "Más opciones de contexto" : "More context options"}</summary>
+        <ProjectControls contextOnly workspace={projects} active={suggestionProject} scope={contextScope}
+          selected={selectedResources} busy={documentBusy} theme={theme} language={language}
+          onSwitch={setSuggestionProject} onScope={setContextScope} onSelected={setSelectedResources} onManage={() => setProjectOpen(true)} />
+      </details>
+    </div>
+  );
+  function reviewContext() {
+    const options = assistantRef.current?.querySelector<HTMLDetailsElement>('[data-ai-context-options]');
+    if (options) {
+      options.open = true;
+      options.querySelector<HTMLSelectElement>('select')?.focus();
+    }
+  }
+  function returnToDraft() {
+    if (compact) setRight(false);
+    editor?.commands.focus();
+  }
 
   return (
     <AppShell user={ws.user} editor focusMode={focus} beforeNavigate={ws.flushWrites}
@@ -3053,18 +3098,33 @@ export default function WritingEditor() {
                 <X size={17} />
               </button>
             </div>
-            {ws.user?.ai_access && activeDocument && <GuidedWritingSession key={`${userId}:${activeDocument.id}`} owner={userId!} documentId={activeDocument.id}
+            {desktop && <>
+              <AssistantModes mode={assistantMode} spanish={language === "es"} onChange={mode => {
+                if (mode === "prompts" && !quickPrompt) anotherPrompt();
+                setAssistantMode(mode);
+                if (assistantRef.current) assistantRef.current.scrollTop = 0;
+              }} />
+              {ws.user.ai_access && assistantContext}
+              {ws.user.ai_access && assistantMode === "guided" && !activeDocument && <p className="uw-editor-muted">
+                {language === "es" ? "Abre o crea un documento para empezar una sesión guiada." : "Open or create a document to start a guided session."}
+              </p>}
+            </>}
+            <div className="uw-assistant-pane" hidden={desktop && assistantMode !== "guided"}>
+            {ws.user?.ai_access && activeDocument && <GuidedWritingSession desktop={desktop && assistantMode === "guided"} key={`${userId}:${activeDocument.id}`} owner={userId!} documentId={activeDocument.id}
               currentSession={session.current} sessions={ws.activities.filter(row=>row.document_id===activeDocument.id)} language={language} focus={focus}
               disabled={documentBusy || ws.completionBusy || activeDocument.status!=="active" || activeDocument.completion_status==="completed"}
+              suggestionsExhausted={suggestionsExhausted} guidanceExhausted={guidanceExhausted}
               aiDisabled={!ws.online || aiBusy || contextSaving || !projects.ready || aiProjectLinkPending}
               contextKey={JSON.stringify([suggestionProject,contextScope,selectedResources,activeDocument.ai_allowed,activeDocument.ai_context_all_projects,activeDocument.ai_context_project_ids])}
               contextLabel={`${projects.state?.projects.find(p=>p.id===suggestionProject)?.name || (language==='es'?'Escritura general':'General writing')} · ${(language==='es'?{current_project:'Proyecto actual',selected_resources:'Recursos seleccionados',all_projects:'Todos los proyectos',profile_only:'Solo perfil de escritura',none:'Sin contexto de biblioteca'}:{current_project:'Current Project',selected_resources:'Selected Resources',all_projects:'All Projects',profile_only:'Writing Profile Only',none:'No Library Context'})[contextScope]}`}
               onGenerate={generateGuided}
               onStart={()=>{if(session.current?.timer?.status!=="ended")changeSessionStatus("ended");startEditorSession();return session.current?.document_id===activeDocument.id?session.current.id:null;}}
               onStatus={(id,status)=>{if(session.current?.id===id && session.current.document_id===activeDocument.id)changeSessionStatus(status);}}
-              onFocus={()=>{if(compact)setRight(false);editor?.commands.focus();}}
-              onReview={()=>{setRight(true);document.querySelector<HTMLDetailsElement>('[data-ai-context-options]')?.setAttribute('open','');}} />}
-            <div data-tour="prompt" className="uw-editor-prompt">
+              draftShared={sharesCurrentDraft(contextScope, selectedResources, activeDocument.id) &&
+                documentContextIncludesProject(activeDocument, suggestionProject, projects.ids("document", activeDocument.id))}
+              onFocus={returnToDraft} onReview={reviewContext} />}
+            </div>
+            <div data-tour="prompt" className="uw-editor-prompt" hidden={desktop && assistantMode !== "prompts"}>
               <p className="uw-editor-eyebrow">
                 {t("Quick Prompt")} <span>FREE + PRO</span>
               </p>
@@ -3080,7 +3140,11 @@ export default function WritingEditor() {
                 {t("Another prompt")}
               </button>
             </div>
-            <div className="uw-editor-ai-intro">
+            {desktop && assistantMode === "prompts" && activeDocument && editor?.isEditable &&
+              <button className="uw-editor-primary uw-prompt-return" onClick={returnToDraft}>
+                <PenLine size={16} />{language === "es" ? "Volver a escribir" : "Return to writing"}
+              </button>}
+            <div className="uw-editor-ai-intro" hidden={desktop}>
               <span className="uw-editor-pro">PRO</span>
               <h2>
                 {language === "es"
@@ -3095,31 +3159,16 @@ export default function WritingEditor() {
             </div>
             {ws.user.ai_access ? (
               <>
-                <AIUsage usage={usage} language={language} compact />
-                <label className="uw-suggestion-project">{language === "es" ? "Sugerencia para" : "Suggestion for"}
-                  <select aria-label={language === "es" ? "Proyecto de la sugerencia" : "Suggestion project"}
-                    value={suggestionProject || ""} disabled={!projects.ready || aiBusy || aiProjectLinkPending}
-                    onChange={event => setSuggestionProject(event.target.value || null)}>
-                    <option value="">{aiProjectLinkPending ? (language === "es" ? "Abriendo proyecto…" : "Opening project…") : (language === "es" ? "Escritura general" : "General writing")}</option>
-                    {projects.state?.projects.filter(project => project.status !== "archived").map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
-                  </select>
-                </label>
-                <button type="button" className="uw-ai-project-manage" onClick={() => setProjectOpen(true)}>{language === "es" ? "Gestionar proyectos de IA" : "Manage AI projects"}</button>
-                {activeDocument && <DocumentAIContext key={`${userId}:${activeDocument.id}`} document={activeDocument}
-                  projects={projects.state?.projects || []} assigned={activeDocument.ai_context_project_ids ?? projects.ids("document", activeDocument.id)}
-                  ready={projects.ready && ws.online && !documentBusy} spanish={language === "es"} onSave={saveDocumentAIContext} />}
-                <details className="uw-ai-context-options" data-ai-context-options>
-                  <summary>{language === "es" ? "Más opciones de contexto" : "More context options"}</summary>
-                  <ProjectControls contextOnly workspace={projects} active={suggestionProject} scope={contextScope}
-                    selected={selectedResources} busy={documentBusy} theme={theme} language={language}
-                    onSwitch={setSuggestionProject} onScope={setContextScope} onSelected={setSelectedResources} onManage={() => setProjectOpen(true)} />
-                </details>
+                {!desktop && <AIUsage usage={usage} language={language} compact />}
+                {!desktop && assistantContext}
+                <div className="uw-assistant-pane" hidden={desktop && assistantMode !== "suggestions"}>
                 <label className="uw-editor-tool-label">
                   {language==="es"?"Elige un modo":"Choose a mode"}
                   <select
                     aria-label="AI writing tool"
                     aria-describedby="editor-coach-mode-description editor-coach-mode-allowance"
                     value={action}
+                    disabled={aiBusy}
                     onChange={(event) => {
                       aiRequest.current++;
                       setAiBusy(false);
@@ -3135,7 +3184,7 @@ export default function WritingEditor() {
                 <CoachingContext scope={contextScope} selected={selectedResources} documentId={activeDocument?.id}
                   draftAllowed={!!activeDocument && documentContextIncludesProject(activeDocument, suggestionProject, projects.ids("document", activeDocument.id))}
                   project={projects.state?.projects.find(project=>project.id===suggestionProject)?.name || (language==="es"?"Escritura general":"General Writing")}
-                  language={language} onReview={()=>{document.querySelector<HTMLDetailsElement>('[data-ai-context-options]')?.setAttribute("open", "");requestAnimationFrame(()=>document.querySelector<HTMLSelectElement>('.uw-project-controls select[aria-label="AI Context"], .uw-project-controls select[aria-label="Contexto de IA"]')?.focus());}}/>
+                  language={language} onReview={reviewContext}/>
                 <label className="uw-editor-consent">
                   <input
                     type="checkbox"
@@ -3156,12 +3205,7 @@ export default function WritingEditor() {
                     ws.documents.some((document) => document.dirty) ||
                     sourceBusy.size > 0 ||
                     aiBusy ||
-                    (usage?.legacy_shared
-                      ? usage.remaining === 0
-                      : usesGuidanceAllowance(action)
-                        ? usage?.guidance_monthly_remaining === 0
-                        : usage?.remaining === 0 ||
-                          usage?.suggestions_monthly_remaining === 0) ||
+                    (usesGuidanceAllowance(action) ? guidanceExhausted : suggestionsExhausted) ||
                     !ws.online
                   }
                   onClick={() => void generate()}
@@ -3232,6 +3276,7 @@ export default function WritingEditor() {
                     </article>
                   ))}
                 </div>
+                </div>
               </>
             ) : (
               <div className="uw-editor-pro-gate">
@@ -3242,6 +3287,7 @@ export default function WritingEditor() {
                 </Link>
               </div>
             )}
+            {desktop && ws.user.ai_access && assistantMode !== "prompts" && <AIUsage usage={usage} language={language} compact />}
             <div className="uw-editor-personalize">
               <button
                 data-tour="profile"
@@ -3368,7 +3414,8 @@ export default function WritingEditor() {
         sessionActive={session.current?.timer?.status === "active"}
         goal={goal}
         saveGoal={saveWritingGoal}
-        openAssistant={() => {
+        openAssistant={step => {
+          setAssistantMode(step === "suggestion" ? "prompts" : "suggestions");
           setRight(true);
           setFocus(false);
         }}

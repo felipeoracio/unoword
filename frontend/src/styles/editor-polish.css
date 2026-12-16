@@ -2,7 +2,7 @@
 .uw-editor :is(.uw-editor-toolbar button, .uw-editor-toolbar select,
   .uw-editor-session-controls button, .uw-editor-session-controls summary,
   .uw-editor-export summary, .uw-coach-context button, .uw-coach-save button,
-  .uw-editor-assistant > .uw-editor-primary),
+  .uw-editor-assistant > .uw-editor-primary, .uw-assistant-pane > .uw-editor-primary),
 .uw-editor-dialog:not(.uw-project-dialog):not(.uw-editor-profile-dialog) button {
   transition-property: background-color, border-color, color, box-shadow;
   transition-duration: var(--uno-motion-feedback);
@@ -76,7 +76,7 @@
   .uw-editor :is(.uw-editor-toolbar button, .uw-editor-toolbar select,
     .uw-editor-session-controls button, .uw-editor-session-controls summary,
     .uw-editor-export summary, .uw-coach-context button, .uw-coach-save button,
-    .uw-editor-assistant > .uw-editor-primary),
+    .uw-editor-assistant > .uw-editor-primary, .uw-assistant-pane > .uw-editor-primary),
   .uw-editor-dialog:not(.uw-project-dialog):not(.uw-editor-profile-dialog) button,
   .uw-editor-save .uw-studio-status, .uw-editor .uw-editor-session-controls > span {
     transition: none !important;

@@ -1,0 +1,225 @@
+/* Keep the existing controls mounted when switching tools. */
+.uw-editor-assistant .uw-assistant-pane:not([hidden]),
+.uw-editor-assistant .uw-assistant-context:not([hidden]) { display: contents; }
+.uw-editor-assistant > [hidden] { display: none; }
+.uw-editor-assistant .uw-assistant-pane > .uw-editor-primary { width: 100%; }
+.uw-editor-assistant .uw-assistant-pane > .uw-guided-session { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; margin: 0 0 20px; }
+
+@media (min-width: 900px) and (pointer: fine) {
+  .uw-editor .uw-editor-assistant {
+    --assistant-tint: color-mix(in srgb, var(--studio-blue) 8%, var(--we-paper));
+    padding: 0 16px 20px;
+    background: var(--we-paper);
+    overscroll-behavior: contain;
+    scroll-padding-top: 138px;
+  }
+  .uw-editor-assistant .uw-editor-sidebar-heading {
+    height: 57px;
+    position: sticky;
+    top: 0;
+    background: var(--we-paper);
+    margin: 0;
+    z-index: 3;
+    font: 620 16px/1.4 var(--studio-font-ui);
+    letter-spacing: -.45px;
+  }
+  .uw-assistant-modes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    position: sticky;
+    z-index: 3;
+    top: 56px;
+    background: var(--we-soft);
+    border-radius: 12px;
+    box-shadow: 0 0 0 6px var(--we-paper);
+    padding: 4px;
+    margin-bottom: 13px;
+  }
+  .uw-assistant-modes button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 60px;
+    padding: 4px;
+    font-size: 11px;
+    font-weight: 550;
+    line-height: 1.25;
+    text-align: center;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    border-radius: 9px;
+    color: var(--we-muted);
+    background: transparent;
+  }
+  .uw-assistant-modes button[aria-pressed="true"] {
+    background: var(--we-paper);
+    color: var(--we-blue);
+    box-shadow: 0 1px 5px #102b551a;
+  }
+  .uw-assistant-modes button:hover { color: var(--we-blue); }
+  .uw-editor-assistant .uw-suggestion-project,
+  .uw-editor-assistant .uw-editor-tool-label,
+  .uw-guided-fields label,
+  .uw-guided-presets legend {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--we-text);
+  }
+  .uw-editor-assistant :is(.uw-suggestion-project,.uw-editor-tool-label,.uw-guided-fields) :is(select,input) {
+    min-width: 0;
+    max-width: 100%;
+    font-size: 13px;
+    min-height: 38px;
+    font-weight: 450;
+    background: var(--we-paper);
+    border-color: var(--we-line);
+    color: var(--we-text);
+    border-radius: 8px;
+    padding: 8px;
+  }
+  .uw-editor-assistant .uw-ai-project-manage {
+    margin: 0;
+    padding: 7px 0;
+    font-size: 12px;
+    background: transparent;
+    color: var(--we-blue);
+    border: 0;
+  }
+  .uw-editor-assistant :is(.uw-document-ai-context,.uw-ai-context-options) {
+    border: 0;
+    border-bottom: 1px solid var(--we-line);
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border-radius: 0;
+  }
+  .uw-editor-assistant :is(.uw-document-ai-context,.uw-ai-context-options) summary {
+    font-size: 12px;
+    color: var(--we-text);
+    padding: 9px 0;
+  }
+  .uw-editor-assistant .uw-document-ai-context summary strong {
+    display: inline;
+    margin-left: 4px;
+    color: var(--we-blue);
+  }
+  .uw-editor-assistant .uw-ai-context-options { margin-bottom: 16px; }
+  .uw-editor-assistant .uw-ai-context-options[open] { padding-bottom: 12px; }
+  .uw-editor-assistant .uw-coach-context {
+    padding: 10px 12px;
+    border: 0;
+    background: var(--we-soft);
+    margin-bottom: 12px;
+  }
+  .uw-editor-assistant .uw-coach-context dl { gap: 7px; }
+  .uw-editor-assistant .uw-coach-context dl > div {
+    grid-template-columns: 40% minmax(0,1fr);
+    gap: 6px;
+  }
+  .uw-editor-assistant .uw-coach-context dd { text-align: right; }
+  .uw-editor-assistant .uw-coach-allowance { margin-bottom: 10px; }
+  .uw-editor-assistant .uw-editor-consent,
+  .uw-editor-assistant .uw-guided-consent { font-size: 12px; color: var(--we-text); line-height: 1.5; }
+  .uw-editor-assistant .uw-ai-usage-compact {
+    padding: 14px 0 0;
+    margin-top: 18px;
+    border: 0;
+    border-top: 1px solid var(--we-line);
+    border-radius: 0;
+    gap: 3px;
+  }
+  .uw-editor-assistant .uw-editor-prompt {
+    padding: 20px;
+    background: color-mix(in srgb, var(--studio-cream) 40%, var(--we-paper));
+    box-shadow: none;
+    border: none;
+    margin: 20px 0 12px;
+  }
+  .uw-studio[data-studio-theme="dark"] .uw-editor-prompt { background: var(--we-soft); }
+  .uw-editor-assistant .uw-editor-prompt > p:not(.uw-editor-eyebrow) {
+    font: 400 22px/1.45 var(--studio-font-editorial);
+    color: var(--we-text);
+    margin-block: 18px;
+  }
+  .uw-editor-assistant .uw-editor-prompt button { font-weight: 550; min-height: 36px; font-size: 13px; }
+  .uw-editor-assistant .uw-assistant-pane > .uw-guided-session { border: 0; }
+  .uw-editor-assistant .uw-guided-session > summary { display: none; }
+  .uw-editor-assistant .uw-guided-content { padding: 0; gap: 12px; font-size: 13px; }
+  .uw-guided-content header h2 {
+    font: 550 21px/1.3 var(--studio-font-editorial);
+    margin-bottom: 6px;
+    letter-spacing: -.4px;
+  }
+  .uw-guided-content header p { color: var(--we-muted); font-size: 12px; }
+  .uw-guided-content .uw-guided-muted { opacity: 1; color: var(--we-muted); line-height: 1.5; }
+  .uw-guided-content .uw-guided-context { overflow-wrap: anywhere; }
+  .uw-guided-fields[hidden] { display: none; }
+  .uw-guided-content .uw-guided-edit {
+    display: flex;
+    align-items: center;
+    text-align: left;
+    gap: 12px;
+    justify-content: space-between;
+    font-size: 12px;
+  }
+  .uw-guided-edit strong { color: var(--we-blue); font-weight: 550; }
+  .uw-guided-content .uw-guided-direction:focus { outline: none; }
+  .uw-guided-content .uw-guided-direction:focus-visible { outline: 2px solid var(--we-blue); }
+  .uw-guided-content .uw-guided-context button {
+    color: var(--we-blue);
+    border: none;
+    min-height: 24px;
+    padding: 2px 0;
+  }
+  .uw-guided-fields .uw-guided-presets {
+    display: grid;
+    flex: 1 1 100%;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 6px;
+    border: none;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+  }
+  .uw-guided-presets legend { padding-bottom: 7px; }
+  .uw-guided-presets button { padding: 5px; min-height: 34px; font-variant-numeric: tabular-nums; }
+  .uw-guided-presets button:last-child { grid-column: 1/-1; font-size: 12px; }
+  .uw-guided-presets button:hover,
+  .uw-guided-presets button[aria-pressed="true"] {
+    color: var(--we-blue);
+    border-color: var(--we-blue);
+    background: var(--assistant-tint);
+  }
+  .uw-guided-content .uw-guided-direction,
+  .uw-editor-assistant .uw-editor-ai-results .uw-coach-result {
+    background: var(--assistant-tint);
+    border: none;
+    padding: 16px;
+    border-radius: 13px;
+    scroll-margin-top: 12px;
+  }
+  .uw-guided-direction > small { font-size: 10px; font-weight: 650; text-transform: uppercase; letter-spacing: .1em; color: var(--we-blue); }
+  .uw-guided-direction > h3 { font: 600 20px/1.3 var(--studio-font-editorial); }
+  .uw-guided-direction > p { font-size: 14px; line-height: 1.6; }
+  .uw-guided-direction summary { font-size: 12px; cursor: pointer; color: var(--we-blue); }
+  .uw-guided-content .uw-guided-progress {
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--we-soft);
+    font-size: 12px;
+  }
+  .uw-guided-progress > span:first-child { font-weight: 650; }
+  .uw-guided-content > [role="status"] { color: var(--studio-success); font-weight: 550; }
+  .uw-guided-content > [role="alert"] { color: var(--studio-error); }
+  .uw-guided-actions .uw-guided-return,
+  .uw-guided-actions .uw-guided-next { color: var(--we-blue); background: var(--assistant-tint); border-color: transparent; }
+  .uw-guided-content button:disabled { opacity: 1; color: var(--we-muted); background: var(--we-soft); border-color: transparent; }
+  @media (prefers-reduced-motion: no-preference) {
+    .uw-assistant-modes button, .uw-guided-presets button {
+      transition: background-color var(--uno-motion-feedback), color var(--uno-motion-feedback), border-color var(--uno-motion-feedback);
+    }
+  }
+}

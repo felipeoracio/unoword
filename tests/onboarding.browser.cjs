@@ -95,7 +95,9 @@ const sorted=value=>Array.isArray(value)?value.map(sorted):value&&typeof value==
   const draft=await canvas.textContent();assert.ok(draft.includes('Today I begin'));
   if(process.env.ONBOARDING_SCREENSHOTS){fs.mkdirSync(process.env.ONBOARDING_SCREENSHOTS,{recursive:true});await page.screenshot({path:path.join(process.env.ONBOARDING_SCREENSHOTS,'tour-desktop.png')});await page.setViewportSize({width:390,height:844});await page.screenshot({path:path.join(process.env.ONBOARDING_SCREENSHOTS,'tour-mobile.png')});await page.setViewportSize({width:1440,height:1000});}
 
-  await page.reload();await panel.getByRole('heading',{name:'You Did It. You Started.'}).waitFor();assert.ok((await canvas.textContent()).includes('Today I begin'));
+  await page.locator('.uw-editor-save .uw-studio-status[data-tone="success"]').waitFor();
+  await page.reload();await panel.getByRole('heading',{name:'You Did It. You Started.'}).waitFor();
+  assert.equal(await canvas.textContent(),draft,'The entire saved draft survives reload');
   await panel.getByRole('button',{name:'Keep Going',exact:true}).click();
   await panel.getByRole('heading',{name:'Look What You’ve Started',exact:true}).waitFor();
   const counterCues=process.env.SUPPORT_MOTION==='1'?await panel.evaluate(el=>window.__cues.filter(row=>row.element===el).length):0;
@@ -107,10 +109,11 @@ const sorted=value=>Array.isArray(value)?value.map(sorted):value&&typeof value==
   await panel.getByRole('button',{name:'Next',exact:true}).click();
   await panel.getByRole('button',{name:'100',exact:true}).click();
   await panel.getByText('Your goal is set. Every word brings you closer.').waitFor();
-  assert.equal(await page.getByLabel('Daily goal',{exact:true}).inputValue(),'100');
+  assert.equal(await page.getByRole('spinbutton',{name:'Daily goal',exact:true}).inputValue(),'100');
   await panel.getByRole('button',{name:'Next',exact:true}).click();
   await panel.getByRole('button',{name:'Next',exact:true}).click();
   await panel.getByRole('button',{name:'Reveal a writing suggestion'}).click();
+  await page.locator(".uw-editor-prompt").waitFor({state:"visible"});
   assert.ok((await page.locator('.uw-editor-prompt').textContent()).length>35);
   await panel.getByRole('button',{name:'Next',exact:true}).click();
   await panel.getByRole('button',{name:'Open My Writing Profile'}).click();

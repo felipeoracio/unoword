@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-module.exports = async ({page,context,origin,errors,setSignedIn}) => {
+module.exports = async ({page,context,origin,errors,requests,setSignedIn}) => {
   const out = path.resolve(__dirname, '../artifacts/desktop-editor');
   fs.mkdirSync(out, { recursive: true });
   const button = name => page.getByRole('button', {name,exact:true});
@@ -56,7 +56,47 @@ module.exports = async ({page,context,origin,errors,setSignedIn}) => {
   const excerpt=page.locator('.uw-document-excerpt').first();
   assert.equal(await excerpt.isVisible(),false);
   await assistant.click();
-  await page.getByText('Guided Writing Session',{exact:true}).first().waitFor();
+  const aiCalls=()=>requests.filter(r=>r.key==='/workspace/assistant');
+  const panel=page.locator('#editor-assistant');
+  const tool=name=>panel.getByRole('button',{name,exact:true});
+  await tool('Suggestions').waitFor();
+  await shot('Suggestions');
+  await tool('Guided session').click();
+  await tool('500 words').click();
+  await panel.getByLabel('Writing intention',{exact:true}).selectOption('perspective');
+  await shot('Guided');
+  assert.equal(await tool('Find my direction').isDisabled(),true);
+  await tool('Quick Prompts').click();
+  const previous=await panel.locator('.uw-editor-prompt > p:last-of-type').innerText();
+  await tool('Another prompt').click();
+  assert.notEqual(await panel.locator('.uw-editor-prompt > p:last-of-type').innerText(),previous);
+  await shot('Quick-prompts');
+  await tool('Return to writing').click();
+  assert.equal(await canvas.evaluate(el=>el===document.activeElement),true);
+  await tool('Guided session').click();
+  assert.equal(await tool('500 words').getAttribute('aria-pressed'),'true');
+  assert.equal(await panel.getByLabel('Writing intention',{exact:true}).inputValue(),'perspective');
+  assert.equal(aiCalls().length,0);
+  await panel.locator('.uw-guided-consent input').check();
+  await tool('Find my direction').click();
+  await panel.getByRole('region',{name:'Your writing direction'}).waitFor();
+  assert.equal(aiCalls().length,1);
+  assert.equal(aiCalls()[0].body.guided_session.goal,500);
+  assert.deepEqual(await content(),original);
+  await panel.locator('.uw-guided-direction summary').click();
+  await shot('Direction');
+  const editSession=panel.locator('.uw-guided-edit');
+  assert.equal(await editSession.getAttribute('aria-expanded'),'false');
+  assert.equal(await tool('500 words').isVisible(),false);
+  await editSession.click();
+  assert.equal(await tool('500 words').getAttribute('aria-pressed'),'true');
+  await editSession.click();
+  await page.setViewportSize({width:1024,height:768});
+  assert.equal(await panel.evaluate(el=>el.scrollWidth>el.clientWidth+1),false);
+  assert.equal(await tool('Start writing').isEnabled(),true);
+  assert.equal(aiCalls().length,1);
+  await page.setViewportSize({width:1440,height:940});
+  await tool('Suggestions').click();
   for (const width of [1680,1440,1280,1200]) {
     await page.setViewportSize({width,height:940});
     await shot('Panels-'+width);

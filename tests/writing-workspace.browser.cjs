@@ -165,7 +165,7 @@ const sorted=value=>Array.isArray(value)?value.map(sorted):value&&typeof value==
    return;
   }
   if(process.env.EDITOR_DESKTOP_ONLY==='1'){
-   await require('./helpers/editor-desktop-flow.cjs')({page,context,origin,errors,setSignedIn:v=>signedIn=v});
+   await require('./helpers/editor-desktop-flow.cjs')({page,context,origin,errors,requests,setSignedIn:v=>signedIn=v});
    return;
   }
   if(process.env.EDITOR_CANVAS_ONLY==='1'){
@@ -233,7 +233,9 @@ const sorted=value=>Array.isArray(value)?value.map(sorted):value&&typeof value==
    const generate=page.getByRole('button',{name:'Generate',exact:true}),mode=page.getByLabel('AI writing tool',{exact:true});
    assert.equal(await generate.isDisabled(),true,'Consent is still required');
    const summary=page.getByRole('region',{name:'Context for this request',exact:true});await summary.getByText('Shared only when you request',{exact:true}).waitFor();
+   await page.getByRole('button',{name:'Quick Prompts',exact:true}).click();
    for(let i=0;i<3;i++)await page.getByRole('button',{name:'Another prompt',exact:true}).click();assert.equal(calls().length,0,'Quick Prompt never calls AI');
+   await page.getByRole('button',{name:'Suggestions',exact:true}).click();
    await summary.getByRole('button',{name:'Review',exact:true}).click();
    await page.getByLabel('AI Context',{exact:true}).selectOption('none');await summary.getByText('Excluded by this scope',{exact:true}).waitFor();await page.getByLabel('Allow this AI request with the selected context.',{exact:true}).check();
    await generate.click();await page.locator('.uw-editor-ai-results article').nth(2).waitFor();assert.equal(calls().at(-1).body.current_text,'');assert.equal(calls().at(-1).body.context_scope,'none');assert.equal(calls().at(-1).body.consent,true);assert.equal(await canvas.textContent(),content);
@@ -241,12 +243,26 @@ const sorted=value=>Array.isArray(value)?value.map(sorted):value&&typeof value==
    await page.getByLabel('AI Context',{exact:true}).selectOption('profile_only');assert.equal(await generate.isDisabled(),true,'Context changes reset consent');await page.getByLabel('Allow this AI request with the selected context.',{exact:true}).check();await generate.click();await page.locator('.uw-editor-ai-results article').nth(2).waitFor();assert.equal(calls().at(-1).body.current_text,'');assert.equal(calls().at(-1).body.context_scope,'profile_only');
    await page.getByLabel('AI Context',{exact:true}).selectOption('selected_resources');const picker=page.getByRole('dialog',{name:'Choose AI resources',exact:true});await picker.waitFor();await picker.getByRole('checkbox').first().check();await picker.getByRole('button',{name:'Apply selection',exact:true}).click();await picker.waitFor({state:'hidden'});await summary.getByText('Shared only when you request',{exact:true}).waitFor();await page.getByLabel('Share this draft for this AI request.',{exact:true}).check();await generate.click();await page.locator('.uw-editor-ai-results article').nth(2).waitFor();const selected=calls().at(-1).body;assert.equal(selected.current_text,content);assert.deepEqual(selected.selected_resources,[{kind:'document',id:saved.id}]);assert.equal(documents.get(saved.id).ai_allowed,false,'One-request consent never enables persistent document permissions');
    await page.getByLabel('AI Context',{exact:true}).selectOption('current_project');await page.getByLabel('Share this draft for this AI request.',{exact:true}).check();
-   guidanceRemaining=0;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await page.waitForFunction(()=>document.querySelector('.uw-ai-usage').textContent.includes('30 / 30'));
+   guidanceRemaining=0;
+   await mode.selectOption('guidance');
+   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+   await page.waitForFunction(()=>document.querySelector('.uw-editor-tool-label').parentElement.querySelector('.uw-editor-primary').disabled);
+   assert.doesNotMatch(await page.locator('.uw-ai-usage').innerText(),/30 \/ 30|month/i,'Only daily usage belongs in the editor');
    const count=calls().length;
    for(const action of ['guidance','organization','research','feedback']){await mode.selectOption(action);assert.equal(await generate.isDisabled(),true,action+' honors the existing guidance allowance');}
    for(const action of ['next','block','brainstorm']){await mode.selectOption(action);assert.equal(await generate.isEnabled(),true,action+' uses the separate suggestion allowance');}
    assert.equal(calls().length,count,'Mode selection makes no request');
-   guidanceRemaining=5;monthlyRemaining=0;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await page.waitForFunction(()=>document.querySelector('.uw-ai-usage').textContent.includes('200 / 200'));await mode.selectOption('brainstorm');assert.equal(await generate.isDisabled(),true);await mode.selectOption('feedback');assert.equal(await generate.isEnabled(),true,'Guidance remains available independently');await generate.click();await page.locator('.uw-editor-ai-results article').first().waitFor();assert.equal(calls().at(-1).body.action,'feedback');assert.equal(await page.locator('.uw-editor-ai-results article').count(),1);
+   guidanceRemaining=5;monthlyRemaining=0;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+   await page.waitForFunction(()=>document.querySelector('.uw-editor-tool-label').parentElement.querySelector('.uw-editor-primary').disabled);
+   assert.doesNotMatch(await page.locator('.uw-ai-usage').innerText(),/200 \/ 200|month/i);
+   await page.getByRole('button',{name:'Guided session',exact:true}).click();
+   const guide=page.locator('.uw-guided-session');
+   await guide.getByText('Suggestion limit reached.',{exact:false}).waitFor();
+   assert.equal(await guide.getByRole('button',{name:'Find my direction'}).isDisabled(),true);
+   assert.equal(await guide.getByRole('button',{name:'Start writing',exact:true}).isEnabled(),true);
+   assert.equal(calls().length,count);
+   await page.getByRole('button',{name:'Suggestions',exact:true}).click();
+   await mode.selectOption('brainstorm');assert.equal(await generate.isDisabled(),true);await mode.selectOption('feedback');assert.equal(await generate.isEnabled(),true,'Guidance remains available independently');await generate.click();await page.locator('.uw-editor-ai-results article').first().waitFor();assert.equal(calls().at(-1).body.action,'feedback');assert.equal(await page.locator('.uw-editor-ai-results article').count(),1);
    legacy=true;aiUsed=0;aiPending=100;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await page.waitForFunction(()=>document.querySelector('.uw-ai-usage').textContent.includes('100 pending'));
    for(const action of ['next','guidance','organization','research','feedback']){await mode.selectOption(action);assert.equal(await generate.isDisabled(),true,'Protected pending reservation blocks '+action);}
    assert.equal(await canvas.textContent(),content);assert.equal(activity.size,sessions,'Coaching creates no writing sessions');assert.equal(await page.getByRole('button',{name:/Add to document|Apply to selection/}).count(),0);
@@ -609,6 +625,8 @@ const sorted=value=>Array.isArray(value)?value.map(sorted):value&&typeof value==
   await contextSettings.locator('summary').click();
   await page.getByLabel('Document AI context',{exact:true}).selectOption('all');
   await page.getByRole('button',{name:'Save AI context',exact:true}).click();
+  const promptsMode=page.getByRole('button',{name:'Quick Prompts',exact:true});
+  if (await promptsMode.isVisible()) await promptsMode.click();
   await page.getByRole('button',{name:'Another prompt',exact:true}).click();assert.ok((await page.locator('.uw-editor-prompt').textContent()).length>35);
   // Export current unsynced text locally and import Markdown safely.
   await page.getByRole('button',{name:'Close assistant',exact:true}).click();
