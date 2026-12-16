@@ -144,6 +144,7 @@ import "@/styles/editor-desktop.css";
 import "@/styles/assistant-desktop.css";
 import "@/styles/library-desktop.css";
 import { useDraftPosition } from "@/lib/use-draft-position";
+import { useCompactLibrary } from "@/lib/use-desktop-preferences";
 import { useDocumentLibrary } from "@/lib/use-document-library";
 import { useStudioDesktop } from "@/lib/use-studio-desktop";
 import AssistantModes, { type AssistantMode } from "@/components/studio/AssistantModes";
@@ -541,10 +542,7 @@ export default function WritingEditor() {
   const [folderError, setFolderError] = useState("");
   const [renameFolderId, setRenameFolderId] = useState<string | null>(null);
   const [folderBusy, setFolderBusy] = useState(false);
-  const [compactLibrary, setCompactLibrary] = useState(() => {
-    try { return localStorage.getItem("uno-compact-document-list") === "1"; }
-    catch { return false; }
-  });
+  const [compactLibrary, setCompactLibrary] = useCompactLibrary();
   const [toolbarVersion, setToolbarVersion] = useState(0);
   const requestedDocument = new URLSearchParams(routeLocation.search).get("document");
   const displayedDocument = requestedDocument && !documentInitialized ? requestedDocument : ws.selected;
@@ -2027,11 +2025,7 @@ export default function WritingEditor() {
                 title={compactLibrary
                   ? (language === "es" ? "Mostrar vistas previas" : "Show document previews")
                   : (language === "es" ? "Ocultar vistas previas" : "Hide document previews")}
-                onClick={() => {
-                  setCompactLibrary(!compactLibrary);
-                  try { localStorage.setItem("uno-compact-document-list", compactLibrary ? "0" : "1"); }
-                  catch { /* Keep the in-memory preference when storage is blocked. */ }
-                }}>
+                onClick={() => setCompactLibrary(!compactLibrary)}>
                 <ListCollapse size={17} aria-hidden="true" />
               </button>
               <button

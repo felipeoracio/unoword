@@ -13,7 +13,7 @@ import { useQuickPrompt } from "@/lib/use-quick-prompt";
 import { apiPut, ApiError } from "@/lib/api";
 import { preparePromptDraft } from "@/lib/editor-launch";
 import { recoveryPath } from "@/lib/domain-recovery";
-import { formatWritingTime } from "@/lib/use-account-writing";
+import { dailyGoalPercent, formatWritingTime } from "@/lib/use-account-writing";
 import promptArt from "@/assets/studio/prompts/writing-path.webp";
 import emptyArt from "@/assets/studio/empty-states/documents.webp";
 import mountainCover from "@/assets/studio/covers/mountain-sunrise.webp";
@@ -90,7 +90,7 @@ export default function StudioHome() {
   const hour=Number(new Intl.DateTimeFormat("en",{timeZone:timezone,hour:"numeric",hourCycle:"h23"}).format(now));
   const greeting=hour<12?t("Good morning!","¡Buenos días!"):hour<18?t("Good afternoon!","¡Buenas tardes!"):t("Good evening!","¡Buenas noches!");
   const goal=summary?.dailyGoal, written=summary?.dailyWordCount;
-  const percent=goal && written!==undefined?Math.min(100,Math.round(written/goal*100)):undefined;
+  const percent=dailyGoalPercent(written,goal);
   const reached=goal && written!==undefined && written>=goal;
   const documents=home.paid && !home.recent.isError ? home.recent.data : undefined;
   const { draft, lastOpened } = resumeDraft(home.user.id, desktop && documents ? documents : []);

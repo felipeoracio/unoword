@@ -33,6 +33,12 @@ export type WritingPreferences = {
 type PreferencePatch = Partial<
   Pick<WritingPreferences, "daily_goal" | "timezone" | "language" | "themes">
 >;
+// Rounding must never announce a finished goal with words still remaining.
+export function dailyGoalPercent(words?: number, goal?: number) {
+  if (words === undefined || !goal || goal < 0) return undefined;
+  return words >= goal ? 100 : Math.min(99, Math.round(100 * words / goal));
+}
+
 export function formatWritingTime(seconds: number) {
   const n = Math.max(0, Math.floor(seconds));
   return `${Math.floor(n / 3600)

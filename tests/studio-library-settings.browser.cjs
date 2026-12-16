@@ -96,8 +96,32 @@ const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0'),stamp=()=>new 
   assert.equal(await page.getByRole('button',{name:'Manage subscription',exact:true}).isDisabled(),true);assert.equal(requests.some(r=>r.key==='/auth/recovery'||r.key==='/subscription/change'),false);
   const settingsNav=page.getByRole('navigation',{name:'Settings sections',exact:true});await settingsNav.getByRole('link',{name:'Chrome extension',exact:true}).click();assert.equal(await page.locator('.uw-studio-sidebar').getByRole('link',{name:'Settings',exact:true}).getAttribute('aria-current'),'page','Settings stays active for its extension section');await settingsNav.getByRole('link',{name:'Security',exact:true}).click();await page.waitForFunction(()=>document.activeElement?.id==='settings-security');await page.getByRole('button',{name:'Send password reset email',exact:true}).click();await page.getByRole('status').filter({hasText:'recovery link will be sent'}).waitFor();assert.equal(requests.filter(r=>r.key==='/auth/recovery').length,1);owner=B;await page.getByRole('button',{name:'Send password reset email',exact:true}).click();await page.getByRole('status').filter({hasText:'Your account changed. Refresh before requesting recovery.'}).waitFor();assert.equal(requests.filter(r=>r.key==='/auth/recovery').length,1,'An identity change prevents a stale recovery request');owner=A;
   await settingsNav.getByRole('link',{name:'Preferences',exact:true}).click();await page.getByRole('checkbox',{name:'Enable Writing Rewards',exact:true}).click();await page.getByText('Your achievements stay saved while rewards are off.',{exact:true}).waitFor();assert.equal(preferences.enabled,false);
+  const prefs = page.locator('.uw-desktop-preferences');
+  const prefsShot=async name=>{
+    await prefs.evaluate(el=>el.scrollIntoView({block:'center'}));
+    await page.screenshot({path:path.join(artifacts,'preferences-'+name+'.png')});
+  };
+  assert.equal(await prefs.getByRole('radio',{name:'Comfortable'}).isChecked(),true);
+  const writes=()=>requests.filter(r=>r.method!=='GET' && r.key!=='/auth/refresh').length;
+  const initialWrites=writes();
+  await prefs.getByRole('radio',{name:'Wide',exact:true}).check();
+  await prefs.getByRole('checkbox',{name:/formatting tools/}).uncheck();
+  await prefs.getByRole('checkbox',{name:/compact document/}).check();
+  await prefs.getByLabel('Time range').selectOption('month');
+  await prefs.getByLabel('Chart measure').selectOption('time');
+  assert.equal(writes(),initialWrites,'Display preferences never modify account or writing data');
+  assert.deepEqual(await page.evaluate(owner=>[
+    localStorage.getItem('uno-editor-page-width:'+owner),localStorage.getItem('uno-selection-tools:'+owner),
+    localStorage.getItem('uno-compact-document-list'),JSON.parse(localStorage.getItem('uno-chart:'+owner))
+  ],owner),['wide','0','1',{range:'month',measure:'time'}]);
+  await page.reload();
+  await prefs.waitFor();
+  assert.equal(await prefs.getByRole('radio',{name:'Wide',exact:true}).isChecked(),true);
+  assert.equal(await prefs.getByLabel('Time range').inputValue(),'month');
+  assert.equal(await prefs.getByLabel('Chart measure').inputValue(),'time');
+  await prefsShot('dark');
   await audit('.uw-settings','dark Settings');await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:path.join(artifacts,'settings-1440-dark.png'),fullPage:true});
-  await page.getByRole('button',{name:'Use light theme',exact:true}).click();await audit('.uw-settings','light Settings');
+  await page.getByRole('button',{name:'Use light theme',exact:true}).click();await audit('.uw-settings','light Settings');await prefsShot('light');
   for(const width of [320,390,768,1024,1440]){await page.setViewportSize({width,height:1000});for(const lang of ['es','en']){await page.getByRole('combobox',{name:/Interface language|Idioma de la interfaz/}).selectOption(lang);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Settings overflow '+width+' '+lang);}}
   await page.setViewportSize({width:390,height:1000});await page.getByRole('combobox',{name:'Interface language',exact:true}).selectOption('es');await page.getByRole('heading',{name:'Tus ajustes',exact:true}).waitFor();await page.getByRole('heading',{name:'Mantén tu impulso al escribir',exact:true}).waitFor();await page.getByRole('button',{name:'Ver el historial completo de la racha sincronizada',exact:true}).waitFor();await audit('.uw-settings','Spanish mobile Settings');await page.screenshot({path:path.join(artifacts,'settings-390-light.png'),fullPage:true});
   await page.getByRole('combobox',{name:'Idioma de la interfaz',exact:true}).selectOption('en');await page.goto(origin+'/library');await page.getByRole('heading',{name:'A private chapter',exact:true}).waitFor();

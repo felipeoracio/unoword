@@ -31,6 +31,9 @@ import AppShell from "@/components/studio/AppShell";
 import { useStudioPreferences } from "@/lib/studio-preferences";
 import { StudioButton, StudioPageHeader } from "@/components/studio/StudioPrimitives";
 import "@/styles/studio-settings.css";
+import DesktopPreferences from "@/components/studio/DesktopPreferences";
+import { useStudioDesktop } from "@/lib/use-studio-desktop";
+import "@/styles/desktop-preferences.css";
 
 function messageFor(error: unknown) {
   if (!(error instanceof ApiError))
@@ -102,7 +105,8 @@ function redirectToBilling(result: { url: string; destination: string }) {
   window.location.assign(url.href);
 }
 export default function Account() {
-  const { language: studioLanguage } = useStudioPreferences();
+  const desktop = useStudioDesktop();
+  const { language: studioLanguage, theme: studioTheme } = useStudioPreferences();
   const location = useLocation(), es = studioLanguage === "es";
   const t = (en: string, spanish: string) => es ? spanish : en;
   const [params] = useSearchParams();
@@ -436,7 +440,7 @@ export default function Account() {
     finally { submitting.current = false; setBusy(false); }
   }
   const content = (
-    <div className={`uw-site uw-account-page${user ? " uw-settings" : ""}`}>
+    <div data-studio-theme={user && desktop ? studioTheme : undefined} className={`uw-site uw-account-page${user ? " uw-settings" : ""}`}>
       <header className="uw-account-header uw-container">
         <Brand />
         <Link to="/" className="uw-text-link">
@@ -599,6 +603,7 @@ export default function Account() {
               <section className="uw-settings-section" id="settings-preferences" tabIndex={-1} aria-labelledby="settings-preferences-heading">
               <h2 id="settings-preferences-heading">{t("Preferences & milestones", "Preferencias y logros")}</h2>
               <p>{t("Use the theme and language controls above to personalize this browser. Milestone preferences are saved to your account.", "Usa los controles de tema e idioma de arriba para personalizar este navegador. Las preferencias de logros se guardan en tu cuenta.")}</p>
+              {desktop && user.ai_access && <DesktopPreferences key={user.id} owner={user.id} spanish={es} />}
               <RewardsWidget key={"reward-widget-" + user.id} owner={user.id} language={studioLanguage} celebrate />
               <RewardsSettings key={"reward-settings-" + user.id} owner={user.id} language={studioLanguage} />
               <div id="writing-progress" tabIndex={-1}>
