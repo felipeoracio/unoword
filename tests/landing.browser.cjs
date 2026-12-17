@@ -137,6 +137,8 @@ const catalog = {
     );
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 1000 });
+      // Wait for hydration and the independent product catalog request on each visit.
+      await page.locator(".lp-price-card").getByText("$20.00", { exact: true }).waitFor();
       const sample = page.locator("#quick-prompt");
       const initial = await sample.locator("h2").innerText();
       const callCount = calls.length;

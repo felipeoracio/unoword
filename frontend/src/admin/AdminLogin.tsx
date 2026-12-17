@@ -47,17 +47,17 @@ export default function AdminLogin() {
         <p className="mt-1 text-sm text-slate-400">{t("login.subtitle")}</p>
         <form onSubmit={submit} className="mt-6 space-y-4" data-testid="admin-login-form">
           <div>
-            <label className="text-xs text-slate-400">{t("login.email")}</label>
+            <label htmlFor="admin-login-email" className="text-xs text-slate-400">{t("login.email")}</label>
             <input
-              data-testid="admin-login-email" type="email" required value={email}
+              id="admin-login-email" autoComplete="username" data-testid="admin-login-email" type="email" required value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="mt-1 w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm outline-none focus:border-indigo-500"
             />
           </div>
           <div>
-            <label className="text-xs text-slate-400">{t("login.password")}</label>
+            <label htmlFor="admin-login-password" className="text-xs text-slate-400">{t("login.password")}</label>
             <input
-              data-testid="admin-login-password" type="password" required value={password}
+              id="admin-login-password" autoComplete="current-password" data-testid="admin-login-password" type="password" required value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="mt-1 w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm outline-none focus:border-indigo-500"
             />

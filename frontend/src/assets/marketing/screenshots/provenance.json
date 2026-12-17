@@ -1,12 +1,12 @@
 {
-  "application_ref": "98ecf7fdb1be20ec8cd42790fa49a98473e50006",
-  "capture_note": "Actual released application rendered with isolated fictional account/content APIs. Not customer results.",
+  "application_ref": "53299d1c5ed5e9c5e745a008c8aa7bb850079539",
+  "capture_note": "Actual web studio rendered with isolated fictional account and content APIs. No customer data. For editor and guidance, use EDITOR_DESKTOP_ONLY=1 MARKETING_CAPTURE=1 with tests/writing-workspace.browser.cjs.",
   "captures": {
     "home": {
       "source": "tests/artifacts/home/home-1440-light.png",
       "source_dimensions": [
         1440,
-        1131
+        1100
       ],
       "dimensions": [
         1440,
@@ -16,7 +16,7 @@
       "processing": "Top viewport crop and WebP encoding only; no generated UI."
     },
     "editor": {
-      "source": "tests/artifacts/phase8/editor-studio-editor/desktop-paper-light.png",
+      "source": "tests/artifacts/desktop-editor/Editor.png",
       "source_dimensions": [
         1440,
         1000
@@ -32,7 +32,7 @@
       "source": "tests/artifacts/ideas/ideas-1440-light.png",
       "source_dimensions": [
         1440,
-        1974
+        2051
       ],
       "dimensions": [
         1440,
@@ -45,7 +45,7 @@
       "source": "tests/artifacts/progress/progress-1440-light.png",
       "source_dimensions": [
         1440,
-        2394
+        1599
       ],
       "dimensions": [
         1440,
@@ -68,7 +68,7 @@
       "processing": "Top viewport crop and WebP encoding only; no generated UI."
     },
     "guidance": {
-      "source": "tests/artifacts/phase8/editor-coach/coach-results.png",
+      "source": "tests/artifacts/desktop-editor/Suggestions.png",
       "source_dimensions": [
         1440,
         1000

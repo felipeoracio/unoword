@@ -19,6 +19,13 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'./node_modules/playwrig
   for(const width of [1440,768,390,320]){await page.setViewportSize({width,height:1000});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'No overflow '+width);if(process.env.AXE_SCRIPT){if(!await page.evaluate(()=>!!window.axe))await page.addScriptTag({path:process.env.AXE_SCRIPT});const issues=await page.evaluate(async()=>(await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)})));assert.deepEqual(issues,[],'Download page accessibility '+width);}if(width===1440||width===390)await page.screenshot({path:path.join(out,'download-'+width+'.png'),fullPage:true});}
   await page.setViewportSize({width:1440,height:1000});await page.goto(server.origin);await page.getByRole('link',{name:'Get the Chrome extension',exact:true}).click();await page.getByRole('heading',{name:'UnoWord for Chrome',exact:true}).waitFor();assert.equal(new URL(page.url()).pathname,'/download');
   await page.getByRole('link',{name:'Back to UnoWord',exact:true}).click();await page.getByRole('navigation',{name:'Footer navigation',exact:true}).getByRole('link',{name:'Chrome extension',exact:true}).click();await page.getByRole('heading',{name:'UnoWord for Chrome',exact:true}).waitFor();
+  const resources = page.getByRole("navigation", { name: "UnoWord resources" });
+  for (const route of ["support", "privacy", "terms", "download"]) {
+    await resources.locator(`a[href="/${route}"]`).click();
+    await resources.locator(`a[href="/${route}"][aria-current="page"]`).waitFor();
+    assert.equal(new URL(page.url()).pathname, "/" + route);
+    assert.equal(await page.getByRole("heading", { level: 1 }).count(), 1);
+  }
   const plain=await browser.newContext({javaScriptEnabled:false,acceptDownloads:true});const nojs=await plain.newPage();await nojs.goto(server.origin+'/download');await nojs.getByRole('heading',{name:'UnoWord for Chrome',exact:true}).waitFor();const [plainDownload]=await Promise.all([nojs.waitForEvent('download'),nojs.getByRole('link',{name:'Download UnoWord ZIP',exact:true}).click()]);assert.equal(plainDownload.suggestedFilename(),'unoword-extension.zip');await plain.close();
   assert.deepEqual(errors,[]);console.log('PASS public /download: no sign-in/private API, correct title/canonical/indexing/prerender/sitemap, real release ZIP bytes, installation steps, homepage links, 320–1440px/WCAG audits, and no-JavaScript download.');
  }finally{await browser.close();await server.close();}

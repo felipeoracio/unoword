@@ -36,6 +36,8 @@ import { FREE_START, PRO_START, useProduct, type Product } from "@/lib/product";
 import { trackMarketingInteraction } from "@/lib/analytics";
 import { useMarketingMotion } from "@/lib/use-marketing-motion";
 import coast from "@/assets/marketing/coastal-desk.webp";
+import coastSmall from "@/assets/marketing/coastal-desk-800.webp";
+import coastMedium from "@/assets/marketing/coastal-desk-1120.webp";
 import { prompts } from "@/lib/prompts";
 import forest from "@/assets/studio/covers/forest-path.webp";
 import mountain from "@/assets/studio/covers/mountain-sunrise.webp";
@@ -470,7 +472,12 @@ export default function Home() {
               </div>
             </div>
             <div className="lp-hero-preview" data-motion-hero="3">
-              <img src={coast} width="1536" height="1024" alt="" fetchPriority="high" />
+              <img
+                src={coast}
+                srcSet={`${coastSmall} 800w, ${coastMedium} 1120w, ${coast} 1536w`}
+                sizes="(max-width: 740px) 148vw, (max-width: 1100px) 900px, (max-width: 1888px) 80vw, 1510px"
+                width="1536" height="1024" alt="" fetchPriority="high"
+              />
             </div>
           </StudioContainer>
         </section>
