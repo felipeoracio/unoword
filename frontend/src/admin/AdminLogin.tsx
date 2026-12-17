@@ -28,7 +28,7 @@ export default function AdminLogin() {
   }
 
   return (
-    <div className="min-h-screen w-full bg-slate-950 text-slate-100 flex items-center justify-center p-6">
+    <div className="uw-admin-login min-h-screen w-full bg-slate-950 text-slate-100 flex items-center justify-center p-6">
       <div className="w-full max-w-sm">
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-2 text-indigo-400">

@@ -128,13 +128,13 @@
   .uw-editor.uw-editor-focus .uw-editor-paper-scroll { background: var(--we-paper); }
 
   .uw-editor .uw-editor-library {
-    background: var(--studio-rail);
+    background: linear-gradient(var(--studio-surface), var(--studio-rail) 50%);
     padding: 16px 14px;
   }
   .uw-editor .uw-editor-library .uw-editor-sidebar-heading {
     margin-bottom: 12px;
     gap: 4px;
-    font: 650 17px/1.4 var(--studio-font-ui);
+    font: 600 19px/1.25 var(--studio-font-editorial);
     letter-spacing: -.4px;
   }
   .uw-editor .uw-library-density { display: inline-flex; margin-left: auto; }

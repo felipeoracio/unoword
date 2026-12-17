@@ -119,3 +119,33 @@
 @media (forced-colors: active) {
   .uw-studio-nav-link[aria-current="page"] { border:2px solid Highlight; }
 }
+
+/* Let the illustration frame the page title and keep work surfaces quiet. */
+.uw-studio .uw-studio-page-header {
+  border-bottom: 1px solid var(--studio-line);
+}
+.uw-studio .uw-studio-page-header h1 { font-weight: 550; letter-spacing: -.04em; }
+.uw-studio :is(.uw-section-nav, .uw-settings-nav) a { border-radius: 24px; }
+.uw-studio :is(.uw-section-nav, .uw-settings-nav) a:hover { border-color: var(--studio-link); }
+.uw-studio :is(.uw-section-nav, .uw-settings-nav) a[aria-current] {
+  background: var(--studio-text);
+  border-color: var(--studio-text);
+  color: var(--studio-surface);
+}
+.uw-studio :is(.uw-section-nav, .uw-settings-nav) a[aria-current]:not(:focus-visible) { outline-color: transparent; }
+.uw-studio .uw-settings-section:target { border-color: var(--studio-link); }
+.uw-studio .uw-progress-summary .uw-studio-card,
+.uw-studio .uw-home-progress {
+  background: linear-gradient(120deg, var(--studio-surface) 45%, var(--studio-soft));
+}
+.uw-studio .uw-progress-goal-bar > span { background: linear-gradient(90deg, var(--studio-blue), var(--studio-sky)); }
+.uw-studio .uw-ideas-prompt-card {
+  background: linear-gradient(135deg, var(--studio-surface) 65%, var(--studio-soft));
+  border-top: 3px solid color-mix(in srgb, var(--studio-sky) 65%, var(--studio-line));
+}
+.uw-studio .uw-library-resource:focus-within,
+.uw-studio .uw-home-document:focus-within { border-color: var(--studio-link); }
+.uw-studio .reward-card.is-earned {
+  border-color: color-mix(in srgb, #de9e32 55%, var(--studio-line));
+  background: linear-gradient(145deg, color-mix(in srgb, #f6c559 12%, var(--studio-surface)), var(--studio-surface) 65%);
+}

@@ -1,4 +1,18 @@
 @font-face {
+  font-family: "Lora Variable";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("@fontsource-variable/lora/files/lora-latin-wght-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Lora Variable";
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("@fontsource-variable/lora/files/lora-latin-wght-italic.woff2") format("woff2");
+}
+@font-face {
   font-family: "Inter Variable";
   font-style: normal;
   font-weight: 100 900;
@@ -34,7 +48,7 @@
   --studio-space-6: 24px;
   --studio-space-8: 32px;
   --studio-font-ui: "Inter Variable", Inter, system-ui, sans-serif;
-  --studio-font-editorial: Georgia, "Times New Roman", serif;
+  --studio-font-editorial: "Lora Variable", Georgia, "Times New Roman", serif;
   /* Existing Base UI/shadcn primitives resolve semantic tokens in this scope. */
   --background: var(--studio-surface);
   --foreground: var(--studio-text);

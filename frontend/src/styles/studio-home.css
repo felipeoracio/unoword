@@ -101,24 +101,15 @@
   .uw-home-start-note { max-width:100%; }
 }
 
-@font-face {
-  font-family: "Lora Variable";
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url("@fontsource-variable/lora/files/lora-latin-wght-normal.woff2") format("woff2");
-}
-
 @media (min-width: 900px) and (pointer: fine) {
   .uw-home {
-    --home-heading: "Lora Variable", var(--studio-font-editorial);
     max-width: 1300px;
     padding: 24px var(--studio-gutter) 40px;
     margin-inline: auto;
   }
   .uw-home .uw-home-content { padding: 0; }
   .uw-home-intro { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
-  .uw-home-intro h1 { font: 500 clamp(28px, 2.4vw, 36px)/1.3 var(--home-heading); letter-spacing: -.04em; margin: 0; }
+  .uw-home-intro h1 { font: 500 clamp(28px, 2.4vw, 36px)/1.3 var(--studio-font-editorial); letter-spacing: -.04em; margin: 0; }
   .uw-home-intro .uw-home-sync { margin: 0; gap: 4px; }
   .uw-home-sync .uw-studio-button { padding-inline: 10px; font-size: 13px; }
   .uw-home-feature {
@@ -137,7 +128,7 @@
     position: absolute;
     inset: 0 0 0 39%;
     z-index: -1;
-    background: url("../assets/studio/lake-ferry.webp") center 49% / cover no-repeat;
+    background: url("../assets/marketing/coastal-desk.webp") right 75% / cover no-repeat;
     mask-image: linear-gradient(90deg, transparent 1%, #0001 15%, #000 54%);
   }
   [data-studio-theme="dark"] .uw-home-feature::before { filter: brightness(.65) saturate(.85); }
@@ -151,7 +142,7 @@
     overflow: hidden;
     overflow-wrap: anywhere;
     margin: 10px 0 8px;
-    font: 550 clamp(28px, 2.7vw, 42px)/1.2 var(--home-heading);
+    font: 550 clamp(28px, 2.7vw, 42px)/1.2 var(--studio-font-editorial);
     letter-spacing: -.04em;
   }
   .uw-home-feature p:not(.uw-studio-eyebrow) { color: var(--studio-muted); font-size: 14px; }
@@ -163,8 +154,8 @@
   .uw-home h2 svg { width: 20px; }
   .uw-home .uw-home-prompt { min-height: 0; }
   .uw-home .uw-home-prompt-art { display: none; }
-  .uw-home .uw-home-prompt::before { background: linear-gradient(135deg, transparent 50%, color-mix(in srgb, var(--studio-sky) 9%, transparent)); }
-  .uw-home .uw-home-prompt-text { max-width: 38ch; font: 450 clamp(21px, 1.65vw, 26px)/1.45 var(--home-heading); letter-spacing: -.02em; }
+  .uw-home .uw-home-prompt::before { background: linear-gradient(135deg, transparent 25%, color-mix(in srgb, var(--studio-sky) 16%, transparent)); }
+  .uw-home .uw-home-prompt-text { max-width: 38ch; font: 450 clamp(21px, 1.65vw, 26px)/1.45 var(--studio-font-editorial); letter-spacing: -.02em; }
   .uw-home .uw-home-progress { padding: 15px 24px 10px; }
   .uw-home .uw-home-goal-row { margin: 10px 0 18px; }
   .uw-home .uw-home-ring { width: 78px; height: 78px; }

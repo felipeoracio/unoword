@@ -18,7 +18,7 @@ module.exports = async ({page,context,origin,errors,requests,setSignedIn}) => {
   setSignedIn(true);
   await context.grantPermissions(['clipboard-write','clipboard-read'],{origin});
   await context.addInitScript(()=>localStorage.setItem('uno-tour-launch-hidden:00000000-0000-4000-8000-000000000001','1'));
-  await page.setViewportSize({width:1440,height:940});
+  await page.setViewportSize({width:1440,height:process.env.MARKETING_CAPTURE ? 1000 : 940});
   await page.goto(origin+'/editor');
   await button('Start New Document').click();
   const canvas=page.getByRole('textbox',{name:'Document content',exact:true});

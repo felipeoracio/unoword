@@ -137,6 +137,19 @@ const catalog = {
     );
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 1000 });
+      const sample = page.locator("#quick-prompt");
+      const initial = await sample.locator("h2").innerText();
+      const callCount = calls.length;
+      await sample.getByRole("button", { name: "Another prompt" }).click();
+      assert.notEqual(await sample.locator("h2").innerText(), initial);
+      assert.equal(calls.length, callCount, "Quick Prompts are local");
+      const features = page.locator(".lp-feature-index a");
+      for (const index of [2, 5, 0]) {
+        await features.nth(index).click();
+        await page.locator("#feature-" + index).waitFor({ state: "visible" });
+        assert.equal(await page.locator(".lp-feature-story:visible").count(), 1);
+        assert.equal(await features.nth(index).getAttribute("aria-current"), "location");
+      }
       await page.getByRole("link", { name: "Explore UnoWord", exact: true }).click();
       await page.waitForFunction(() => location.hash === "#how-it-works" && document.querySelector("#how-it-works").getBoundingClientRect().top < innerHeight);
       assert.equal(new URL(page.url()).search, "?utm_source=explore", "Explore preserves campaign query parameters");

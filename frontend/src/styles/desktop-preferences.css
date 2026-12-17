@@ -3,7 +3,7 @@
   .uw-studio .uw-settings .uw-studio-page-header h1 { font-size:clamp(36px,3.6vw,52px); }
   .uw-settings .uw-settings-nav { gap:6px; padding:20px var(--studio-gutter) 0; }
   .uw-settings .uw-settings-nav a { min-height:38px; padding:7px 13px; font-size:13px; border-radius:10px; }
-  .uw-settings .uw-settings-nav a[aria-current="location"] { background:var(--studio-selected); outline-width:1px; }
+  .uw-settings .uw-settings-nav a[aria-current="location"] { outline-width:1px; }
   .uw-settings .uw-desktop-preferences {
     padding:20px; border:1px solid var(--studio-line); border-radius:14px; margin-block:18px;
     background:var(--studio-soft); color:var(--studio-text);

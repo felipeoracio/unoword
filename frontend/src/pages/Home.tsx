@@ -7,6 +7,9 @@ import {
   Check,
   Chrome,
   Compass,
+  Feather,
+  CirclePlay,
+  RefreshCw,
   FolderOpen,
   Lightbulb,
   Menu,
@@ -32,6 +35,8 @@ import {
 import { FREE_START, PRO_START, useProduct, type Product } from "@/lib/product";
 import { trackMarketingInteraction } from "@/lib/analytics";
 import { useMarketingMotion } from "@/lib/use-marketing-motion";
+import coast from "@/assets/marketing/coastal-desk.webp";
+import { prompts } from "@/lib/prompts";
 import forest from "@/assets/studio/covers/forest-path.webp";
 import mountain from "@/assets/studio/covers/mountain-sunrise.webp";
 import notebook from "@/assets/studio/covers/open-notebook.webp";
@@ -234,9 +239,32 @@ function PricingCard({
     </StudioCard>
   );
 }
+function PromptSampler() {
+  // Deterministic first prompt for prerendering. Visitors have no account history.
+  const [sample, setSample] = useState<{id: string; text: string}>(() => prompts.buildPool(["memories"], "en")[0]);
+  return (
+    <section id="quick-prompt" className="lp-section lp-journey" aria-labelledby="journey-heading">
+      <StudioContainer className="lp-journey-grid">
+        <StudioImage src={forest} srcSet={`${imageVariants[forest]} 640w, ${forest} 960w`}
+          sizes="(max-width:599px) 100vw, 40vw" width={960} height={640}
+          alt="Morning light on a winding forest path." loading="lazy" />
+        <div>
+          <p className="uw-studio-eyebrow" id="journey-heading">Try a Quick Prompt</p>
+          <h2 aria-live="polite" aria-atomic="true">{sample.text}</h2>
+          <p>Give yourself five minutes. Start with the first detail that comes to mind.</p>
+          <StudioButton variant="outline" onClick={() => setSample(prompts.pickPrompt(["surprise-me"], "en", [sample.id]))}>
+            <RefreshCw size={16} aria-hidden="true" /> Another prompt
+          </StudioButton>
+        </div>
+      </StudioContainer>
+    </section>
+  );
+}
+
 export default function Home() {
   const motionRoot = useMarketingMotion();
   const [activeAnchor, setActiveAnchor] = useState("");
+  const activeFeature = Math.max(0, features.findIndex((_, index) => activeAnchor === "#feature-" + index));
   const product = useProduct(),
     [menuOpen, setMenuOpen] = useState(false),
     [theme, setTheme] = useState("light");
@@ -408,18 +436,18 @@ export default function Home() {
         <section className="lp-hero" aria-labelledby="hero-heading">
           <StudioContainer className="lp-hero-grid">
             <div className="lp-hero-copy">
-              <p className="uw-studio-eyebrow">A MORE PERSONAL WAY TO WRITE</p>
+              <p className="uw-studio-eyebrow"><Feather aria-hidden="true" size={19} /> Your personal writing studio</p>
               <h1 id="hero-heading" data-motion-hero="0">
                 Your ideas deserve
-                <br className="lp-desktop-break" /> a place to grow.
+                {" "}<em>a place to grow.</em>
               </h1>
-              <p className="lp-hero-support" data-motion-hero="1">
-                Write more. Find your flow. Discover what’s next.
-              </p>
               <p className="lp-hero-description" data-motion-hero="1">
-                Meet UnoWord, your personal writing companion. Build a writing
-                habit, track your progress, and discover meaningful ideas with
-                thoughtful AI guidance that keeps your voice at the center.
+                Find a starting point with writing prompts, build a daily habit,
+                and get thoughtful AI guidance while keeping every word your own.
+              </p>
+              <p className="lp-hero-support" data-motion-hero="1">
+                <Check aria-hidden="true" size={16} /> Free to start
+                <span aria-hidden="true">·</span> No credit card required
               </p>
               <div className="lp-hero-buttons" data-motion-hero="2">
                 <StudioLink
@@ -437,73 +465,30 @@ export default function Home() {
                   data-studio-variant="outline"
                   onClick={() => trackMarketingInteraction("explore_product", "hero")}
                 >
-                  Explore UnoWord
+                  <CirclePlay aria-hidden="true" /> Explore UnoWord
                 </a>
               </div>
-              <p className="lp-slogan">Every idea starts with Uno Word.</p>
             </div>
             <div className="lp-hero-preview" data-motion-hero="3">
-              <ProductCapture screen="home" priority />
+              <img src={coast} width="1536" height="1024" alt="" fetchPriority="high" />
             </div>
           </StudioContainer>
         </section>
-        <section
-          className="lp-section lp-journey"
-          aria-labelledby="journey-heading"
-        >
-          <StudioContainer className="lp-journey-grid">
-            <StudioImage
-              src={forest}
-              srcSet={`${imageVariants[forest]} 640w, ${forest} 960w`}
-              sizes="(max-width:599px) calc(100vw - 32px), (max-width:899px) 45vw, 30vw"
-              fetchPriority="low"
-              width={960}
-              height={640}
-              alt="Morning light falls across a winding path through a blue and gold forest."
-              loading="lazy"
-            />
-            <div>
-              <p className="uw-studio-eyebrow">THE WRITING JOURNEY</p>
-              <h2 id="journey-heading">
-                Writing shouldn’t feel like starting over every day.
-              </h2>
-              <p>
-                You have stories to tell, ideas to explore, and projects waiting
-                to be finished. But finding the time, motivation, and direction
-                to keep writing isn’t always easy.
-              </p>
-              <p>
-                UnoWord helps you turn those moments of uncertainty into
-                opportunities to begin.
-              </p>
-            </div>
-          </StudioContainer>
+        <div className="lp-benefits">
           <StudioContainer className="lp-problem-cards">
             {[
-              {
-                icon: PenLine,
-                title: "Finding the first words",
-                text: "Explore prompts and guiding questions that help you discover where to begin.",
-              },
-              {
-                icon: Target,
-                title: "Staying consistent",
-                text: "Create achievable writing goals and build a rhythm that works for you.",
-              },
-              {
-                icon: BarChart3,
-                title: "Seeing your progress",
-                text: "Track writing sessions and recognize how your efforts add up.",
-              },
-            ].map(({ icon: Icon, title, text }) => (
-              <StudioCard key={title}>
-                <Icon aria-hidden="true" />
-                <h3>{title}</h3>
-                <p>{text}</p>
-              </StudioCard>
+              { icon: Lightbulb, title: "Find inspiration", text: "Unlimited free Quick Prompts", link: "#quick-prompt" },
+              { icon: Target, title: "Build a habit", text: "Daily goals and writing streaks", link: "#feature-1" },
+              { icon: PenLine, title: "Write with focus", text: "A quiet editor with UnoWord Pro", link: "#feature-0" },
+              { icon: BarChart3, title: "See your progress", text: "Word counts and writing time", link: "#feature-2" },
+            ].map(({ icon: Icon, title, text, link }) => (
+              <a href={link} key={title}>
+                <span><Icon aria-hidden="true" /></span>
+                <div><h3>{title}</h3><p>{text}</p></div>
+              </a>
             ))}
           </StudioContainer>
-        </section>
+        </div>
         <section
           className="lp-section lp-features"
           id="features"
@@ -512,13 +497,12 @@ export default function Home() {
           <StudioContainer>
             <StudioSectionHeading
               id="features-heading"
-              eyebrow="THOUGHTFULLY MADE FOR WRITERS"
-              title="Everything you need to keep moving forward."
-              description="A thoughtful collection of tools designed to support your creativity, consistency, and authentic writing voice."
+              eyebrow="Inside UnoWord"
+              title="From the first idea to the last edit."
             />
             <div className="lp-feature-index">
               {features.map(({ icon: Icon, name }, i) => (
-                <a key={name} href={"#feature-" + i}>
+                <a key={name} href={"#feature-" + i} aria-current={activeFeature === i ? "location" : undefined}>
                   <Icon aria-hidden="true" />
                   <strong>{name}</strong>
                 </a>
@@ -555,21 +539,7 @@ export default function Home() {
             </div>
           </StudioContainer>
         </section>
-        <section
-          className="lp-section lp-showcase"
-          id="showcase"
-          aria-labelledby="showcase-heading"
-        >
-          <StudioContainer>
-            <StudioSectionHeading
-              id="showcase-heading"
-              eyebrow="WELCOME TO YOUR STUDIO"
-              title="A writing studio that feels like yours."
-              description="Everything you need to begin, focus, and make progress—thoughtfully organized in one welcoming space."
-            />
-            <StudioShowcase />
-          </StudioContainer>
-        </section>
+        <PromptSampler />
         <section
           className="lp-section lp-how"
           id="how-it-works"
@@ -629,33 +599,8 @@ export default function Home() {
             <div>
               <p className="uw-studio-eyebrow">THOUGHTFUL AI GUIDANCE</p>
               <h2 id="ai-heading">Your voice stays yours.</h2>
-              <p>
-                Your experiences, ideas, and perspective make your writing
-                meaningful.
-              </p>
-              <p>
-                UnoWord uses AI to help you explore possibilities, ask better
-                questions, and develop your ideas—not to replace your words with
-                someone else’s.
-              </p>
-              <p>
-                Your Writing Profile and selected, permitted references can make
-                suggestions more personally relevant.
-              </p>
-              <ul>
-                {[
-                  "Explore fresh writing angles.",
-                  "Discover guiding questions.",
-                  "Develop ideas and outlines.",
-                  "Draw inspiration from chosen sources.",
-                  "Maintain control over your own writing.",
-                ].map((text) => (
-                  <li key={text}>
-                    <Check size={16} aria-hidden="true" />
-                    {text}
-                  </li>
-                ))}
-              </ul>
+              <p>Stuck on a scene? Ask for a different perspective, a question to explore, or a way to connect two ideas.</p>
+              <p>You choose which sources UnoWord can use. Guidance stays beside your draft, and you decide what goes on the page.</p>
               <Link className="lp-text-link" to="/privacy">
                 Read how AI context is handled
                 <ArrowRight size={16} aria-hidden="true" />
@@ -719,6 +664,21 @@ export default function Home() {
           </StudioContainer>
         </section>
         <section
+          className="lp-section lp-showcase"
+          id="showcase"
+          aria-labelledby="showcase-heading"
+        >
+          <StudioContainer>
+            <StudioSectionHeading
+              id="showcase-heading"
+              eyebrow="A closer look"
+              title="Take a tour of the studio."
+              description="Choose a view to see how UnoWord works."
+            />
+            <StudioShowcase />
+          </StudioContainer>
+        </section>
+        <section
           className="lp-section lp-pricing"
           id="pricing"
           aria-labelledby="pricing-heading"
@@ -726,7 +686,7 @@ export default function Home() {
           <StudioContainer>
             <StudioSectionHeading
               id="pricing-heading"
-              eyebrow="A LITTLE ROOM TO BEGIN. MORE ROOM TO GROW."
+              eyebrow="Plans & pricing"
               title="Start free. Grow at your pace."
               description="Choose the support that fits your writing practice. Your words and your progress stay yours."
             />
@@ -804,7 +764,7 @@ export default function Home() {
                 Start Writing Free
                 <ArrowRight aria-hidden="true" />
               </StudioLink>
-              <p className="lp-slogan">Every idea starts with Uno Word.</p>
+              <p className="lp-slogan">Every idea starts with UnoWord.</p>
             </div>
           </StudioContainer>
         </section>
@@ -814,9 +774,7 @@ export default function Home() {
           <div>
             <Brand />
             <p>
-              A thoughtful place for your creativity,
-              <br />
-              consistency, and authentic writing voice.
+              Your words. Your voice. Your story.
             </p>
             <small>© {new Date().getFullYear()} UnoWord</small>
           </div>

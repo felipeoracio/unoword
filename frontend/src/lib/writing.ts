@@ -4,7 +4,7 @@ import "../../../extension/shared/session-clock.js";
 import "../../../extension/shared/history.js";
 import "../../../extension/shared/dates.js";
 import "../../../extension/shared/writing-progress.js";
-import "../../../extension/shared/prompts.js";
+export { prompts } from "./prompts";
 import type { JSONContent } from "@tiptap/react";
 import { apiGet, ApiError } from "./api";
 import { currentUser } from "./current-user";
@@ -42,20 +42,6 @@ export const writingHistory = (
     };
   }
 ).WCHistory;
-export const prompts = (
-  globalThis as unknown as {
-    WCPrompts: {
-      ALL_THEMES: string[];
-      buildPool(themes: string[], language: string): { id: string; text: string; theme: string }[];
-      pickPrompt(
-        themes: string[],
-        language: string,
-        skip: string[],
-      ): { id: string; text: string };
-    };
-  }
-).WCPrompts;
-
 export const EMPTY_DOCUMENT: JSONContent = {
   type: "doc",
   content: [{ type: "paragraph" }],

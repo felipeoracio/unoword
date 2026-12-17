@@ -74,7 +74,7 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="min-h-screen w-full bg-slate-950 text-slate-100 flex overflow-x-hidden">
+    <div className="uw-admin-shell min-h-screen w-full bg-slate-950 text-slate-100 flex overflow-x-hidden">
       {/* Sidebar */}
       <aside className={`${navOpen ? "fixed inset-y-0 left-0 z-40 w-64" : "hidden"} md:flex md:static md:w-60 shrink-0 flex-col border-r border-slate-800 bg-slate-900/80 p-4`}>
         <div className="flex items-center gap-2 text-indigo-400 px-2 py-1">

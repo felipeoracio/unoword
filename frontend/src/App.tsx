@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { emailConfirmationRequest } from "@/lib/email-link";
 import Home from "@/pages/Home";
+import "@/styles/site-edition.css";
 import PageMetadata from "@/components/PageMetadata";
 
 const Account = lazy(() => import("@/pages/Account"));

@@ -13,6 +13,7 @@ import {
   ArrowRight,
   Check,
   Chrome,
+  Feather,
   Download,
   Eye,
   EyeOff,
@@ -691,7 +692,7 @@ export default function Account() {
           ) : (
             <>
               <span className="uw-icon-tile">
-                {proIntent ? <Sparkles /> : <PencilMark />}
+                {proIntent ? <Sparkles /> : <Feather />}
               </span>
               <p className="uw-eyebrow">EVERY IDEA STARTS SOMEWHERE</p>
               <h1 id="account-heading">
@@ -851,7 +852,4 @@ export default function Account() {
     </div>
   );
   return user ? <AppShell user={user}>{content}</AppShell> : content;
-}
-function PencilMark() {
-  return <Chrome />;
 }
