@@ -17,7 +17,8 @@ def session_budget(session):
 
 def session_instruction(session, empty, adaptive):
     remaining=session_budget(session)
-    scale=('One concrete detail or observation, with two compact steps.' if remaining<=150 else
+    scale=('One concrete detail with a single outline heading and word_allocations [1].' if remaining==1 else
+           'One concrete detail or observation, with two compact steps.' if remaining<=150 else
            'One focused experience or idea, with three or four purposeful steps.' if remaining<=600 else
            'Develop circumstances, tensions, perspectives and reflection in four or five sections.' if remaining<=1500 else
            'Plan a deeper bounded exploration with up to five substantial sections; suggest depth, never filler.')

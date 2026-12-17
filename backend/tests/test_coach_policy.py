@@ -89,6 +89,8 @@ async def test_all_author_facing_provider_calls_receive_coach_policy(monkeypatch
     assert len(seen) == 2 and all(
         COACH_POLICY in call["messages"][0]["content"] for call in seen
     )
+    assert "title, suggestion, why" in seen[0]["messages"][0]["content"]
+    assert "title, suggestion, why" not in seen[1]["messages"][0]["content"]
     assert "not supply their next sentence" in COACH_POLICY
 
 

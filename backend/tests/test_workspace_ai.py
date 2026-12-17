@@ -320,3 +320,70 @@ async def test_guided_adaptive_cannot_transmit_unauthorized_draft_or_session_tex
         return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=json.dumps({'items':[{'title':'A meaningful question','text':'Consider one unresolved question. What could you explore?','outline':['Question','Reflection'],'word_allocations':[100,50],'source_ids':[]}]})))],usage=SimpleNamespace(prompt_tokens=50,completion_tokens=50))
     system.provider.generate_workspace=model
     assert (await workspace_ai.generate_assistance(system.payload,system.user))['items'][0]['guided_direction']['target_words']==150
+
+
+@pytest.mark.parametrize("action,goal,written,count", [
+    ("next", None, 0, 3),
+    ("guidance", None, 0, 1),
+    ("brainstorm", None, 0, 3),
+    ("session_direction", 100, 0, 1),
+    ("session_continue", 500, 499, 1),
+])
+async def test_editor_provider_receives_one_consistent_contract(
+    system, monkeypatch, quota_store, action, goal, written, count
+):
+    """Capture the assembled OpenAI request, including the shared system prompt."""
+    import json
+    from lib.ai_provider import OpenAISuggestionProvider
+    from models.guided_writing import GuidedSession
+
+    system.payload.action = action
+    if goal:
+        system.payload.guided_session = GuidedSession(
+            goal=goal, written_words=written, intention="continue",
+            original_direction="Explore an unexpected turning point.",
+        )
+    calls = []
+
+    async def create(**kwargs):
+        calls.append(kwargs)
+        items = []
+        for index in range(count):
+            item = dict(title=f"Angle {index}", text="What changed for the reader?",
+                        outline=[], source_ids=[])
+            if goal:
+                remaining = goal - written
+                item.update(outline=["Detail"] if remaining == 1 else ["Detail", "Impact"],
+                            word_allocations=[1] if remaining == 1 else [60, 40])
+            items.append(item)
+        return SimpleNamespace(usage=None, choices=[SimpleNamespace(
+            message=SimpleNamespace(content=json.dumps({"items": items}))
+        )])
+
+    provider = OpenAISuggestionProvider("test", "test-only")
+    monkeypatch.setattr(provider._client.chat.completions, "create", create)
+    monkeypatch.setattr(workspace_ai, "get_suggestion_provider", lambda: provider)
+    try:
+        result = await workspace_ai.generate_assistance(system.payload, system.user)
+    finally:
+        await provider._client.close()
+
+    assert len(calls) == len(quota_store.rows) == 1
+    prompt = calls[0]["messages"][0]["content"]
+    schema = calls[0]["response_format"]["json_schema"]["schema"]["properties"]["items"]
+    assert schema["minItems"] == schema["maxItems"] == len(result["items"]) == count
+    assert f"Return exactly {count} item" in prompt
+    assert "Return exactly one personal" not in prompt
+    assert "title, suggestion, why" not in prompt
+    if goal:
+        assert "empty outline" not in prompt
+        assert "word_allocations" in schema["items"]["required"]
+        fields = schema["items"]["properties"]
+        for name in ("outline", "word_allocations"):
+            assert fields[name]["minItems"] == 1
+            assert fields[name]["maxItems"] == min(goal - written, 5)
+        if goal - written == 1:
+            assert "two compact steps" not in prompt
+    else:
+        assert "word_allocations" not in schema["items"]["properties"]
+        assert ("empty outline" in prompt) == (action != "brainstorm")

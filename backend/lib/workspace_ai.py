@@ -120,12 +120,19 @@ async def _generate_assistance(payload, user, provider, quota):
         }
         if guided is not None:
             shape = schema['properties']['items']['items']
-            shape['properties']['word_allocations'] = {'type':'array','items':{'type':'integer','minimum':1,'maximum':session_budget(guided)},'minItems':1,'maxItems':5}
+            remaining = session_budget(guided)
+            bounds = {"minItems": 1, "maxItems": min(5, remaining)}
+            shape["properties"]["outline"].update(bounds)
+            shape["properties"]["word_allocations"] = {
+                "type": "array",
+                "items": {"type": "integer", "minimum": 1, "maximum": remaining},
+                **bounds,
+            }
             shape['required'].append('word_allocations')
         instruction = (
             ACTIONS["guidance" if payload.action == "continue" else payload.action]
-            + " For this editor request, use the supplied items schema instead of "
-            "the single-suggestion field names. Each title and outline heading must "
+            + f" Return exactly {count} {'item' if count == 1 else 'items'} in the items array. "
+            "Each title and outline heading must "
             "be a short topic label of at most ten words and 100 characters. Each "
             "text must be coaching advice or questions, at most 70 words. Start "
             "with a direct question or coaching action such as Explore or Consider. "
@@ -133,6 +140,12 @@ async def _generate_assistance(payload, user, provider, quota):
         )
         if guided is not None:
             instruction += " " + session_instruction(guided, not bool(current), payload.action == 'session_continue')
+        elif task.target_words >= 750:
+            instruction += " Give each item five short, topic-specific outline headings."
+        elif payload.action == "brainstorm":
+            instruction += " Give each angle a short outline of two or three topic labels."
+        else:
+            instruction += " Return an empty outline array for this short writing task."
         # Structured JSON can still contain non-coaching prose or invalid topic
         # labels. Retry that boundary once before saving anything, within the
         # same reservation. Each actual provider call keeps its cost telemetry;
