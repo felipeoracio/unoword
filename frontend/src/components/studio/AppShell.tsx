@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode, type CSSProperties, type MouseEvent } from "react";
+import IdeaDrawer from "./IdeaDrawer";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { House, PenLine, Plus, Lightbulb, ChartNoAxesColumnIncreasing, LibraryBig, Settings2, Award, Menu, X, Moon, Sun, ArrowUpRight, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import type { AuthUser } from "@/lib/auth-types";
@@ -19,11 +20,12 @@ type Props = {
   focusMode?: boolean;
   theme?: StudioTheme;
   language?: StudioLanguage;
+  ideaBookmark?: () => (() => void) | undefined;
   beforeNavigate?: () => Promise<boolean>;
 };
 
 /** Presentation-only shell. Existing screens retain their auth, saving and timers. */
-export default function AppShell({ user, children, editor = false, focusMode = false, theme: suppliedTheme, language: suppliedLanguage, beforeNavigate }: Props) {
+export default function AppShell({ user, children, editor = false, focusMode = false, theme: suppliedTheme, language: suppliedLanguage, beforeNavigate, ideaBookmark }: Props) {
   const location = useLocation(), navigate = useNavigate(), preferences = useStudioPreferences();
   const theme = suppliedTheme || preferences.theme, language = suppliedLanguage || preferences.language;
   const es = language === "es", t = (en: string, spanish: string) => es ? spanish : en;
@@ -206,6 +208,7 @@ export default function AppShell({ user, children, editor = false, focusMode = f
       <div ref={content} id={contentId} className="uw-studio-content" tabIndex={-1}
         onBeforeInputCapture={editor ? undefined : () => pageMotion.current?.cancel()}>{children}</div>
     </div>
+    {paid && <IdeaDrawer key={user.id} owner={user.id} language={language} beforeNavigate={beforeNavigate} bookmark={ideaBookmark} />}
     <dialog ref={dialog} className="uw-studio-drawer" aria-labelledby={titleId}
       onKeyDown={event => {
         if (event.key === "Escape") event.stopPropagation();

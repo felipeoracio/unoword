@@ -45,6 +45,8 @@ import { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { readDraftLaunch, consumeDraftLaunch } from "@/lib/editor-launch";
 import { EditorContent, useEditor, type JSONContent } from "@tiptap/react";
+import { Lightbulb } from "lucide-react";
+import { openIdeaDrawer } from "@/lib/idea-studio";
 import AppShell from "@/components/studio/AppShell";
 import { StudioStatus } from "@/components/studio/StudioPrimitives";
 import { useEditorPanels } from "@/lib/use-editor-panels";
@@ -910,6 +912,27 @@ export default function WritingEditor() {
   }, [editor, activeDocument, ws.completionBusy, documentBusy]);
 
   const paperScroll = useDraftPosition(editor, ws.loading || documentBusy ? null : activeDocument, desktop);
+
+  const currentIdeaDocument = useRef("");
+  currentIdeaDocument.current = userId + ":" + activeDocument?.id;
+  const ideaBookmark = useCallback(() => {
+    if (!editor || editor.isDestroyed || !editor.view.hasFocus()) return;
+    const documentKey = currentIdeaDocument.current;
+    const paper = paperScroll.current, top = paper?.scrollTop;
+    let position = editor.state.selection.getBookmark();
+    const map = ({ transaction }: import("@tiptap/core").EditorEvents["transaction"]) => {
+      if (transaction.docChanged) position = position.map(transaction.mapping);
+    };
+    editor.on("transaction", map);
+    return () => {
+      editor.off("transaction", map);
+      if (editor.isDestroyed || documentKey !== currentIdeaDocument.current || !paper?.isConnected) return;
+      const selection = position.resolve(editor.state.doc);
+      if (!selection.eq(editor.state.selection)) editor.view.dispatch(editor.state.tr.setSelection(selection).setMeta("addToHistory", false));
+      editor.view.focus();
+      paper.scrollTop = top ?? 0;
+    };
+  }, [editor, paperScroll]);
 
   // Follow ordinary hydration/editability; never reveal a still-opening body.
   // A retained paper does not replay on typing, saving or session clock ticks.
@@ -1927,7 +1950,7 @@ export default function WritingEditor() {
   }
 
   return (
-    <AppShell user={ws.user} editor focusMode={focus} beforeNavigate={ws.flushWrites}
+    <AppShell user={ws.user} editor ideaBookmark={ideaBookmark} focusMode={focus} beforeNavigate={ws.flushWrites}
       theme={theme === "dark" ? "dark" : "light"} language={language === "es" ? "es" : "en"}>
     <main
       ref={focusRoot}
@@ -2326,6 +2349,13 @@ export default function WritingEditor() {
                 onClick={toggleLibrary}
               >
                 <PanelLeft size={18} />
+              </button>
+              <button type="button" className="uw-editor-icon uw-editor-ideas" disabled={documentBusy}
+                aria-haspopup="dialog" aria-label={language === "es" ? "Abrir ideas" : "Open ideas"}
+                title="Idea Studio" onPointerDown={event=>{if(event.button===0) event.preventDefault();}}
+                onClick={openIdeaDrawer}>
+                <Lightbulb size={17} aria-hidden="true" />
+                <span>Ideas</span>
               </button>
               <span>{activeDocument?.title || t("Your writing space")}</span>
             </div>

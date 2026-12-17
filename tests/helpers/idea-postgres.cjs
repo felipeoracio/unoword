@@ -1,0 +1,50 @@
+// Disposable local database ONLY. No remote connection or production credentials.
+const fs = require("node:fs"),
+  path = require("node:path");
+const { Client } = require(process.env.IDEA_TEST_PG_MODULE || "pg");
+const owner = "00000000-0000-4000-8000-000000000001",
+  other = owner.slice(0, -1) + "2";
+const project = owner.slice(0, -2) + "11",
+  second = owner.slice(0, -2) + "12",
+  foreign = owner.slice(0, -2) + "13";
+const migration = (name) =>
+  fs.readFileSync(path.resolve(__dirname, "../../supabase/migrations", name + ".sql"), "utf8");
+async function fixture() {
+  const host = process.env.IDEA_TEST_SOCKET;
+  if (!host?.startsWith("/"))
+    throw Error("Set IDEA_TEST_SOCKET to an empty disposable PostgreSQL cluster's local socket directory.");
+  const db = new Client({ host, database: "postgres", user: "postgres", password: "" });
+  await db.connect();
+  const projects = migration("20261109010000_multi_project_workspace");
+  const entitlement = migration("20261104020000_substack_pro_integration");
+  const sql = migration("20261217010000_idea_studio")
+    .replace(/^begin;$/m, "")
+    .replace(/^commit;$/m, "");
+  try {
+    await db.query(`begin;
+      create role anon;
+      create role authenticated;
+      create schema auth;
+      create table auth.users(id uuid primary key);
+      insert into auth.users values ('${owner}'), ('${other}');
+      create function auth.uid() returns uuid language sql as $$ select current_setting('test.uid')::uuid $$;
+      grant usage on schema auth to authenticated;
+      create table public.ai_effective_entitlements(user_id uuid,plan text,status text,valid_until timestamptz);
+      insert into public.ai_effective_entitlements values ('${owner}','pro','active',null),('${other}','pro','active',null);
+      ${entitlement.match(/create or replace function public.workspace_has_pro_access\(\)[\s\S]*?\$\$;/)[0]}
+      ${projects.match(/create or replace function public.workspace_project_owner\(\)[\s\S]*?\$\$;/)[0]}
+      ${projects.match(/create table if not exists public.writing_projects [\s\S]*?\n\);/)[0]}
+      insert into writing_projects(id,user_id,name,mutation_id) values
+      ('${project}','${owner}','Memoir',gen_random_uuid()), ('${second}','${owner}','Essays',gen_random_uuid()),
+      ('${foreign}','${other}','Private',gen_random_uuid());
+      grant select on writing_projects to authenticated;
+      ${sql}
+      set local role authenticated;
+      set local test.uid = '${owner}';`);
+    return db;
+  } catch (e) {
+    await db.end();
+    throw e;
+  }
+}
+module.exports = { fixture, owner, other, project, second, foreign };

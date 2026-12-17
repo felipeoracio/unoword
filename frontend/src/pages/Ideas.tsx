@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import IdeaStudio from "@/components/studio/IdeaStudio";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Bookmark, Check, Copy, Lightbulb, PenLine, RefreshCw, Search, Sparkles } from "lucide-react";
 import AppShell from "@/components/studio/AppShell";
@@ -25,6 +26,7 @@ import "@/styles/studio-coaching.css";
 export default function Ideas() {
   const account = useStudioAccount(), { language } = useStudioPreferences(), navigate = useNavigate();
   const es = language === "es", t = (en: string, spanish: string) => es ? spanish : en;
+  const [params] = useSearchParams();
   const [now, setNow] = useState(Date.now());
   const [filter, setFilter] = useState("selected"), [search, setSearch] = useState("");
   const [view, setView] = useState<"explore" | "saved">("explore"), [limit, setLimit] = useState(9);
@@ -75,8 +77,18 @@ export default function Ideas() {
     {account.online && account.account.isPending ? <p role="status">{t("Opening your ideas…","Abriendo tus ideas…")}</p> : <><p>{account.online?t("Sign in to explore writing prompts and save your favorites.","Inicia sesión para explorar ideas de escritura y guardar tus favoritas."):t("Reconnect to verify your account. Your saved writing is available in the offline editor.","Conéctate para verificar tu cuenta. Tu escritura guardada está disponible en el editor sin conexión.")}</p><Link to={recoveryPath(account.online?"/account?next=%2Fideas":"/editor")}>{account.online?t("Sign in","Iniciar sesión"):t("Open writing editor","Abrir editor")}</Link></>}
   </main>;
 
+  if (account.paid && params.get("view")==="studio") {
+    const project=params.get("project") || undefined;
+    return <AppShell user={account.user}><main className="uw-home uw-ideas uw-idea-page">
+      <header className="uw-studio-page-header">
+        <div><p className="uw-studio-eyebrow">{t("My thoughts","Mis pensamientos")}</p><h1>Idea Studio</h1></div>
+        <StudioLink to={recoveryPath("/ideas")} variant="outline">{t("Quick Prompts & saved guidance","Ideas rápidas y guía guardada")}</StudioLink>
+      </header>
+      <div className="uw-home-content"><IdeaStudio key={account.user.id+":"+project} owner={account.user.id} language={language} initialProject={project}/></div>
+    </main></AppShell>;
+  }
   return <AppShell user={account.user}><main className="uw-home uw-ideas" data-testid="studio-ideas">
-    <header className="uw-studio-page-header uw-ideas-welcome"><div><p className="uw-studio-eyebrow">{t("A little inspiration goes a long way.","Un poco de inspiración abre caminos.")}</p><h1>{t("Follow your curiosity.","Sigue tu curiosidad.")}</h1><p>{t("Find a question, a memory, a place to begin. The words are yours.","Encuentra una pregunta, un recuerdo, un punto de partida. Las palabras son tuyas.")}</p></div></header>
+    <header className="uw-studio-page-header uw-ideas-welcome"><div><p className="uw-studio-eyebrow">{t("A little inspiration goes a long way.","Un poco de inspiración abre caminos.")}</p><h1>{t("Follow your curiosity.","Sigue tu curiosidad.")}</h1><p>{t("Find a question, a memory, a place to begin. The words are yours.","Encuentra una pregunta, un recuerdo, un punto de partida. Las palabras son tuyas.")}</p></div>{account.paid && <StudioLink to={recoveryPath("/ideas?view=studio")}><Lightbulb size={18}/>Idea Studio<ArrowRight size={16}/></StudioLink>}</header>
     <div className="uw-home-content">
       {!account.online && <p role="status" className="uw-ideas-status">{t("Offline · Quick Prompts and browser saves still work.","Sin conexión · las ideas rápidas y los guardados del navegador siguen disponibles.")}</p>}
       {preferences.isError && <p role="status" className="uw-ideas-status">{t("Your theme preferences are unavailable. You can still explore every prompt.","Tus preferencias de temas no están disponibles. Puedes explorar todas las ideas.")}</p>}

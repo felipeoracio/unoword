@@ -33,6 +33,7 @@ const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0'),stamp=()=>new 
    else if(key==='/auth/logout'){signed=false;value={status:'ok'};}
    else if(process.env.NAVIGATION_MOTION_ONLY==='1'&&key==='/workspace/documents')value=documents.filter(document=>document.user_id===owner);
    else if(process.env.NAVIGATION_MOTION_ONLY==='1'&&key==='/progress/preferences')value={user_id:owner,revision:1,daily_goal:250,timezone:'America/Chicago',language:'en',themes:['nature']};
+   else if(key==='/workspace/ideas/search'){assert.equal(paid,true);assert.equal(method,'POST');assert.equal(body.expected_user_id,owner);value={user_id:owner,items:[],projects:[]};}
    else if(key==='/workspace/projects/resources'){
     assert.equal(paid,true);assert.equal(url.searchParams.get('expected_user_id'),owner);
     if(failedCatalog){status=503;value={detail:'unavailable'};}else value=[...projectFixture(key,method,body).value,...(owner===A?sources.map(s=>({resource_kind:'source',id:s.id,title:s.document_title,allowed:s.enabled&&s.processing_status==='ready',state:s.processing_status,updated_at:stamp()})):[]),{resource_kind:'memory',id:id(401),title:owner===A?'A preference for reflective questions':'B private memory',allowed:true,state:'ready',updated_at:stamp()},{resource_kind:'writing_session',id:id(402),title:'Saved writing · 2026-11-10',allowed:false,state:'ready',updated_at:stamp()}];

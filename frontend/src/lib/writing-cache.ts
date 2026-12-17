@@ -235,3 +235,15 @@ export async function loadWritingCache(
       .map((e) => (e.value as Activity).id),
   };
 }
+
+// Read just this collection. Opening the Ideas drawer must not load manuscripts.
+export async function cachedKind<T>(owner: string, kind: string): Promise<T[]> {
+  const db = await database();
+  const prefix = `${owner}:${kind}:`;
+  return new Promise((resolve, reject) => {
+    const request = db.transaction("records").objectStore("records")
+      .getAll(IDBKeyRange.bound(prefix, prefix + "\uffff"));
+    request.onsuccess = () => resolve(request.result.map(entry => entry.value));
+    request.onerror = () => reject(request.error);
+  });
+}

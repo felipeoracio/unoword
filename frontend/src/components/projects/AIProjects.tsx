@@ -4,8 +4,9 @@ import type { useProjectWorkspace } from "@/lib/use-project-workspace";
 import "@/styles/document-ai-context.css";
 
 /** Small AI-target catalogue. It never selects a writing workspace or moves resources. */
-export default function AIProjects({ workspace, active, onOpen, language = "en", headingLevel = 2 }: {
+export default function AIProjects({ workspace, active, onOpen, onIdeas, language = "en", headingLevel = 2 }: {
   workspace: ReturnType<typeof useProjectWorkspace>; active: string | null;
+  onIdeas?: (id:string)=>void;
   onOpen: (id: string | null) => void; language?: string; headingLevel?: 1 | 2;
 }) {
   const t = (en: string, es: string) => language === "es" ? es : en;
@@ -67,6 +68,7 @@ export default function AIProjects({ workspace, active, onOpen, language = "en",
     </form> : project ? <div className="uw-project-detail uw-ai-project-summary">
       <h3>{project.name}</h3>{project.description && <p>{project.description}</p>}
       <div><button type="button" disabled={busy || project.status === "archived"} onClick={() => onOpen(project.id)}>{t("Use for suggestions", "Usar para sugerencias")}</button>
+        {onIdeas && project.status !== "archived" && <button type="button" disabled={busy} onClick={()=>onIdeas(project.id)}>{t("Open Idea Studio","Abrir Idea Studio")}</button>}
         <button type="button" disabled={busy} onClick={() => setDraft({ id: project.id, name: project.name, description: project.description })}>{t("Edit project", "Editar proyecto")}</button>
         <button type="button" disabled={busy} onClick={() => void archive(project)}>{project.status === "archived" ? t("Restore project", "Restaurar proyecto") : t("Archive project", "Archivar proyecto")}</button></div>
     </div> : <p>{t("Choose a project to use or edit it, or add a new one.", "Elige un proyecto para usarlo o editarlo, o añade uno nuevo.")}</p>}
