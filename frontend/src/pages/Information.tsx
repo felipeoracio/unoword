@@ -36,7 +36,7 @@ export default function Information({
             ))}
           </nav>
           {kind === "download" && (
-            <img src={extensionPopup} alt="UnoWord extension with the Start Session and Quick Prompt controls" width="430" height="510" />
+            <img src={extensionPopup} alt="UnoWord extension with the writing session controls" width="430" height="390" />
           )}
         </aside>
         <main className="uw-info-content">
