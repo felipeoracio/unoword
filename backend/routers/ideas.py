@@ -1,5 +1,5 @@
 """Owner-bound personal thoughts. No document writes or AI context changes."""
-from datetime import datetime
+from datetime import date, datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -197,4 +197,42 @@ async def manuscript_ideas(payload: ManuscriptScope, user: AuthenticatedUser = D
     owner(payload, user)
     return await project_rpc("workspace_manuscript_ideas", user, {
         "p_owner": user.id, "p_document": str(payload.document_id) if payload.document_id else None,
+    })
+
+
+class TimelineEvent(Owned):
+    idea_id: UUID
+    revision: int = Field(ge=0)
+    mutation_id: UUID
+    starts_on: str | None = Field(pattern=r"^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$")
+    ends_on: str | None = Field(pattern=r"^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$")
+    approximate: bool
+    theme: str = Field(max_length=80)
+
+
+@router.post("/timeline")
+async def timeline(payload: CanvasScope, user: AuthenticatedUser = Depends(require_workspace_user)):
+    return await project_rpc("workspace_idea_timeline", user, canvas_scope(payload, user))
+
+
+@router.put("/timeline/save")
+async def save_event(payload: TimelineEvent, user: AuthenticatedUser = Depends(require_workspace_user)):
+    owner(payload, user)
+    start, end = payload.starts_on, payload.ends_on
+    try:
+        for part in (start, end):
+            if part:
+                date.fromisoformat(part + "-01" * (2 - part.count("-")))
+    except ValueError:
+        raise HTTPException(422, "invalid_idea_event") from None
+    if not start and (end or payload.approximate):
+        raise HTTPException(422, "invalid_idea_event")
+    if start and end:
+        width = min(len(start), len(end))
+        if start[:width] > end[:width]:
+            raise HTTPException(422, "invalid_idea_event")
+    return await project_rpc("workspace_save_idea_event", user, {
+        "p_owner": user.id, "p_idea": str(payload.idea_id), "p_revision": payload.revision,
+        "p_mutation": str(payload.mutation_id), "p_start": start, "p_end": end,
+        "p_approximate": payload.approximate, "p_theme": payload.theme.strip(),
     })

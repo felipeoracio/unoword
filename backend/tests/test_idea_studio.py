@@ -149,3 +149,30 @@ def test_storyboard(studio, monkeypatch):
     assert client.post(BASE + "/manuscript", headers=ORIGIN, json=panel).status_code == 403
     assert client.put(url, headers=ORIGIN, json=save).status_code == 403
     assert len(calls) == 4
+
+
+def test_timeline(studio, monkeypatch):
+    client, calls = studio
+    scope = dict(expected_user_id=OWNER, board_id=OWNER, project_id=None)
+    assert client.post(BASE + "/timeline", headers=ORIGIN, json=scope).status_code == 200
+    assert calls[0][0] == "rpc/workspace_idea_timeline"
+    url = BASE + "/timeline/save"
+    event = dict(expected_user_id=OWNER, idea_id=str(uuid4()), revision=0, mutation_id=str(uuid4()),
+                 starts_on="2012-02-29", ends_on="2013-07", theme=" Travel ", approximate=True)
+    assert client.put(url, headers=ORIGIN, json=event).status_code == 200
+    assert calls[1][1]["p_start"] == "2012-02-29" and calls[1][1]["p_end"] == "2013-07"
+    assert calls[1][1]["p_theme"] == "Travel"
+    for invalid in (dict(starts_on="2019-02-29"), dict(ends_on="2011"), dict(starts_on=None),
+                    dict(starts_on="0000"), dict(starts_on="2012-13"), dict(ends_on="2015-1"),
+                    dict(theme="x"*81), dict(body="no changes")):
+        assert client.put(url, headers=ORIGIN, json={**event, **invalid}).status_code == 422
+    assert client.put(url, headers=ORIGIN, json={**event, "expected_user_id": str(uuid4())}).status_code == 409
+    assert client.put(url, headers={"Origin": "https://untrusted.invalid"}, json=event).status_code == 403
+
+    async def free(_):
+        return None
+
+    monkeypatch.setattr(workspace, "get_entitlement", free)
+    assert client.post(BASE + "/timeline", headers=ORIGIN, json=scope).status_code == 403
+    assert client.put(url, headers=ORIGIN, json=event).status_code == 403
+    assert len(calls) == 2

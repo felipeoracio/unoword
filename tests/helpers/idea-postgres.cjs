@@ -17,7 +17,12 @@ async function fixture() {
   await db.connect();
   const projects = migration("20261109010000_multi_project_workspace");
   const entitlement = migration("20261104020000_substack_pro_integration");
-  const sql = ["20261217010000_idea_studio", "20261218010000_idea_canvas", "20261219010000_idea_storyboard"]
+  const sql = [
+    "20261217010000_idea_studio",
+    "20261218010000_idea_canvas",
+    "20261219010000_idea_storyboard",
+    "20261220010000_idea_timeline",
+  ]
     .map((name) =>
       migration(name)
         .replace(/^begin;$/m, "")

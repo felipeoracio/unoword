@@ -122,6 +122,20 @@ const timestamp = () => new Date().toISOString();
       const canvas = key.endsWith("/canvas"),
         layout = key.endsWith("/canvas/save");
       const storyCall = {
+        "/workspace/ideas/timeline": ["idea_timeline", [user, body.project_id, body.board_id]],
+        "/workspace/ideas/timeline/save": [
+          "save_idea_event",
+          [
+            user,
+            body.idea_id,
+            body.revision,
+            body.mutation_id,
+            body.starts_on,
+            body.ends_on,
+            body.approximate,
+            body.theme,
+          ],
+        ],
         "/workspace/ideas/storyboard": ["storyboard", [user, body.project_id, body.board_id]],
         "/workspace/ideas/storyboard/save": [
           "save_storyboard",
@@ -311,6 +325,25 @@ const timestamp = () => new Date().toISOString();
       );
       message = (type) => popup.evaluate((type) => chrome.runtime.sendMessage({ type }), type);
       assert.equal((await message("START_SESSION")).payload.active, true);
+    }
+    if (process.env.IDEA_TIMELINE) {
+      await require("./helpers/idea-timeline-flow.cjs")({
+        page,
+        origin,
+        db,
+        owner,
+        id,
+        project,
+        button,
+        shot,
+        accessibility,
+        logs,
+        lose: () => {
+          lost = true;
+        },
+      });
+      assert.deepEqual(errors, []);
+      return;
     }
     if (story) {
       await require("./helpers/idea-storyboard-flow.cjs")({

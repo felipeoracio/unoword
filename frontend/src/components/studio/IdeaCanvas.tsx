@@ -13,6 +13,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiPost } from "@/lib/api";
 import IdeaStudio from "./IdeaStudio";
 import {
+  CalendarRange,
   Columns3,
   PenLine,
   ArrowLeft,
@@ -129,19 +130,21 @@ export function Popup({ title, close, children }: { title: string; close: () => 
     </dialog>
   );
 }
+const Timeline = lazy(() => import("./Timeline"));
 const Storyboard = lazy(() => import("./Storyboard"));
 export default function IdeaCanvas(props: Props) {
   const [project, setProject] = useState(props.initialProject || null);
   const [board, setBoard] = useState(project || props.owner);
-  const [story, setStory] = useState(false);
-  if (story)
+  const [view, setView] = useState<"story" | "timeline">();
+  const View = view === "timeline" ? Timeline : Storyboard;
+  if (view)
     return (
       <Suspense fallback={<p role="status">Idea Studio…</p>}>
-        <Storyboard
+        <View
           key={project + ":" + board}
           scope={{ expected_user_id: props.owner, board_id: board, project_id: project }}
           language={props.language}
-          back={() => setStory(false)}
+          back={() => setView(undefined)}
           change={(id, p) => {
             setProject(p);
             setBoard(id);
@@ -151,7 +154,7 @@ export default function IdeaCanvas(props: Props) {
     );
   return (
     <Canvas
-      story={() => setStory(true)}
+      switchView={setView}
       key={project + ":" + board}
       {...props}
       scope={{ expected_user_id: props.owner, board_id: board, project_id: project }}
@@ -168,9 +171,13 @@ function Canvas({
   scope,
   close,
   list,
-  story,
+  switchView,
   switchBoard,
-}: Props & { story: () => void; scope: Scope; switchBoard: (id: string, project?: string | null) => void }) {
+}: Props & {
+  switchView: (view: "story" | "timeline") => void;
+  scope: Scope;
+  switchBoard: (id: string, project?: string | null) => void;
+}) {
   const t = (en: string, es: string) => (language === "es" ? es : en);
   const board = scope.board_id,
     project = scope.project_id,
@@ -474,9 +481,13 @@ function Canvas({
         </button>
       </div>
       <div className="ic-tools">
-        <button onClick={story} disabled={!remote || status !== "ready"}>
+        <button onClick={() => switchView("story")} disabled={!remote || status !== "ready"}>
           <Columns3 />
           {t("Storyboard", "Guion gráfico")}
+        </button>
+        <button onClick={() => switchView("timeline")} disabled={!remote || status !== "ready"}>
+          <CalendarRange />
+          {t("Timeline", "Cronología")}
         </button>
         <i />
         {icon(t("Undo layout", "Deshacer"), session.undo, <Undo2 />, disabled || !state.undo)}

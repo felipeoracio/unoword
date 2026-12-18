@@ -10,6 +10,8 @@ export default function ThoughtField({
   value,
   change,
   search,
+  numeric,
+  maxLength = 200,
   input,
   submit,
   autoFocus,
@@ -18,6 +20,8 @@ export default function ThoughtField({
   value: string;
   change: (text: string) => void;
   search?: boolean;
+  numeric?: boolean;
+  maxLength?: number;
   input?: RefObject<HTMLTextAreaElement | null>;
   submit?: () => void;
   autoFocus?: boolean;
@@ -43,10 +47,11 @@ export default function ThoughtField({
     `}</style>
             {search ? (
               <input
-                type="search"
+                type={numeric ? "text" : "search"}
+                inputMode={numeric ? "numeric" : undefined}
                 aria-label={label}
                 placeholder={label}
-                maxLength={200}
+                maxLength={maxLength}
                 value={value}
                 onChange={(e) => change(e.target.value)}
               />
