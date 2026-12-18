@@ -1,0 +1,167 @@
+.uw-thoughts .rich-stack {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.rich-stack h3,
+.uw-thought-card h3 {
+  font: 600 19px var(--studio-font-editorial);
+  margin: 0;
+}
+.rich-row,
+.rich-item {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rich-row {
+  justify-content: space-between;
+}
+.rich-row select {
+  flex: 1 1 140px;
+}
+.uw-thoughts .rich-toggle {
+  justify-self: start;
+  padding: 0;
+  min-height: 28px;
+  color: var(--studio-link);
+}
+.rich-dump ol {
+  margin: 0;
+  display: grid;
+  gap: 10px;
+  list-style: decimal inside;
+  max-height: 290px;
+  overflow: auto;
+  padding: 2px;
+}
+.rich-dump li,
+.rich-item {
+  border: 1px solid var(--studio-line);
+  background: var(--studio-soft);
+  border-radius: 14px;
+  padding: 14px;
+}
+.rich-dump li {
+  white-space: pre-wrap;
+  font: 16px/1.5 var(--studio-font-editorial);
+}
+.rich-dump li::marker {
+  color: var(--studio-link);
+  font: 600 13px var(--studio-font-ui);
+}
+.rich-extras,
+.rich-filter {
+  min-width: 0;
+  border-top: 1px solid var(--studio-line);
+}
+.rich-extras > summary,
+.rich-filter > summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--studio-link);
+  cursor: pointer;
+  list-style: none;
+  padding: 12px 0;
+  font-weight: 600;
+}
+.rich-extras > summary::after,
+.rich-filter > summary::after {
+  content: "+";
+  margin-left: auto;
+}
+.rich-extras[open] > summary::after,
+.rich-filter[open] > summary::after {
+  content: "−";
+}
+.rich-filter {
+  margin-top: -6px;
+}
+.rich-filter > div {
+  display: grid;
+  gap: 10px;
+  align-items: center;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+}
+.rich-filter label,
+.rich-extras label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.rich-filter input {
+  accent-color: var(--studio-link);
+  width: 18px;
+  height: 18px;
+}
+.rich-item {
+  justify-content: space-between;
+}
+.rich-item strong,
+.rich-item p,
+.rich-item > .rich-stack {
+  width: 100%;
+}
+.rich-item img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 330px;
+  margin: auto;
+  object-fit: contain;
+  border-radius: 12px;
+}
+.rich-item audio {
+  max-width: 100%;
+  min-width: 0;
+}
+.rich-item a {
+  text-decoration: underline;
+  color: var(--studio-link);
+  overflow-wrap: anywhere;
+}
+.rich-item p {
+  white-space: pre-wrap;
+  max-height: 240px;
+  overflow: auto;
+}
+.uw-thought-compose .rich-extras input[type="file"] {
+  width: 100%;
+  height: auto;
+  padding: 8px;
+  border: 1px dashed var(--studio-line);
+  border-radius: 10px;
+}
+.rich-extras button[aria-pressed="true"] {
+  color: var(--studio-link);
+  background: var(--studio-soft);
+}
+.rich-stack small,
+.uw-thought-card small {
+  color: var(--studio-muted);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rich-dump li,
+  .rich-item {
+    animation: uw-thought-reveal 160ms ease-out;
+  }
+}
+.rich-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 10px;
+}
+.rich-fields > .uw-thought-field:last-child {
+  grid-column: 1/-1;
+}
+.rich-item,
+.rich-dump li,
+.uw-thought-card :is(h3, small) {
+  overflow-wrap: anywhere;
+}
+.rich-dump li::marker {
+  content: counter(list-item) ".  ";
+}

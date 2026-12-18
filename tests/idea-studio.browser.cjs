@@ -9,7 +9,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const timestamp = () => new Date().toISOString();
 (async () => {
   const server = await require("./helpers/production-fixture-server.cjs").start();
-  const db = await fixture();
+  const db = await fixture(!!process.env.IDEA_RICH);
   const ext = path.resolve(__dirname, "../extension"),
     tracking = !!process.env.IDEA_EXTENSION;
   const ctx = await chromium.launchPersistentContext("", {
@@ -23,6 +23,9 @@ const timestamp = () => new Date().toISOString();
     serviceWorkers: tracking ? "allow" : "block",
     args: [
       "--no-sandbox",
+      ...(process.env.IDEA_RICH
+        ? ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"]
+        : []),
       "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
       ...(tracking ? ["--disable-extensions-except=" + ext, "--load-extension=" + ext] : []),
     ],
@@ -338,6 +341,22 @@ const timestamp = () => new Date().toISOString();
       );
       message = (type) => popup.evaluate((type) => chrome.runtime.sendMessage({ type }), type);
       assert.equal((await message("START_SESSION")).payload.active, true);
+    }
+    if (process.env.IDEA_RICH) {
+      await require("./helpers/idea-rich-flow.cjs")({
+        page,
+        origin,
+        db,
+        owner,
+        id,
+        project,
+        button,
+        shot,
+        accessibility,
+        logs,
+      });
+      assert.deepEqual(errors, []);
+      return;
     }
     if (process.env.IDEA_CLARITY) {
       await require("./helpers/idea-clarity-flow.cjs")({

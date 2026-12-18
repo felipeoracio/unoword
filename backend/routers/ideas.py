@@ -2,12 +2,13 @@
 from datetime import date, datetime
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Form, UploadFile, Response
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from lib.supabase_client import user_rest
 from lib.auth import AuthenticatedUser
+from lib import idea_files
 from lib.idea_clarity import ClarityRequest, clarity
 from lib.projects import project_rpc
 from lib.request_security import trusted_origin
@@ -19,7 +20,20 @@ router = APIRouter(
 )
 
 
+class Filters(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    category: str | None = Field(default=None, max_length=80)
+    tag: str | None = Field(default=None, max_length=100)
+    date: str | None = Field(default=None, pattern=r"^(undated|[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?)$")
+    pinned: bool = False
+    board: UUID | None = None
+    document: UUID | None = None
+    kind: Literal["image", "pdf", "link", "source", "document", "audio"] | None = None
+    color: Literal["cream", "blue", "sage", "lavender", "rose", "amber", "gray"] | None = None
+
+
 class IdeaSearch(Owned):
+    filters: Filters | None = None
     search: str = Field(default="", max_length=200)
     archived: bool = False
     inbox: bool = False
@@ -43,7 +57,9 @@ async def find_ideas(payload: IdeaSearch, user: AuthenticatedUser = Depends(requ
     if (payload.before is None) != (payload.before_id is None):
         raise HTTPException(422, "invalid_cursor")
     data = payload.model_dump(mode="json")
-    return await project_rpc("workspace_find_ideas", user, {
+    rich = payload.filters is not None
+    return await project_rpc("workspace_search_thoughts" if rich else "workspace_find_ideas", user, {
+        **({"p_filters": data["filters"]} if rich else {}),
         "p_owner": user.id, "p_search": payload.search.strip(), "p_archived": payload.archived,
         "p_inbox": payload.inbox, "p_project": data["project_id"],
         "p_before": data["before"], "p_before_id": data["before_id"],
@@ -283,3 +299,98 @@ async def save_mind_map(payload: MapSave, user: AuthenticatedUser = Depends(requ
 async def suggest_clarity(payload: ClarityRequest, user: AuthenticatedUser = Depends(require_workspace_user)):
     owner(payload, user)
     return await clarity(payload, user)
+
+
+class BatchCard(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: UUID
+    body: str = Field(min_length=1, max_length=20000)
+
+
+class Batch(Owned):
+    cards: list[BatchCard] = Field(min_length=1, max_length=50)
+    project_id: UUID | None
+
+
+@router.post("/batch")
+async def save_batch(payload: Batch, user: AuthenticatedUser = Depends(require_workspace_user)):
+    owner(payload, user)
+    if (len(set(c.id for c in payload.cards)) != len(payload.cards)
+            or sum(len(c.body) for c in payload.cards) > 20000 or any(not c.body.strip() for c in payload.cards)):
+        raise HTTPException(422, "invalid_idea")
+    data = payload.model_dump(mode="json")
+    return await project_rpc("workspace_capture_batch", user, {
+        "p_owner": user.id, "p_cards": data["cards"], "p_project": data["project_id"],
+    })
+
+
+class Details(Owned):
+    mutation_id: UUID
+    revision: int = Field(ge=0)
+    title: str = Field(max_length=150)
+    notes: str = Field(max_length=5000)
+    category: str = Field(max_length=80)
+    tags: str = Field(max_length=500)
+    people: str = Field(max_length=300)
+    location: str = Field(max_length=200)
+
+
+@router.post("/extras/{idea}")
+async def extras(idea: UUID, payload: Owned, user: AuthenticatedUser = Depends(require_workspace_user)):
+    owner(payload, user)
+    return await project_rpc("workspace_idea_extras", user, {"p_owner": user.id, "p_idea": str(idea)})
+
+
+@router.put("/details/{idea}")
+async def save_details(idea: UUID, payload: Details, user: AuthenticatedUser = Depends(require_workspace_user)):
+    owner(payload, user)
+    return await project_rpc("workspace_save_idea_details", user, {
+        "p_owner": user.id, "p_idea": str(idea), "p_revision": payload.revision,
+        "p_mutation": str(payload.mutation_id),
+        "p_data": payload.model_dump(exclude={"mutation_id", "expected_user_id", "revision"}),
+    })
+
+
+class Asset(Owned):
+    kind: Literal["source", "document", "link", "visibility"]
+    ref: UUID | None = None
+    url: str = Field(default="", max_length=2048)
+    hidden: bool | None = None
+
+
+@router.put("/assets/{idea}/{asset}")
+async def attach(idea: UUID, asset: UUID, payload: Asset, user: AuthenticatedUser = Depends(require_workspace_user)):
+    owner(payload, user)
+    data = {"kind": payload.kind}
+    if payload.kind == "link":
+        data.update(url=idea_files.web_link(payload.url), name=payload.url[:200])
+    elif payload.kind == "visibility" and payload.hidden is not None:
+        data.update(hidden=payload.hidden)
+    elif payload.kind in {"source", "document"} and payload.ref:
+        data.update(ref=str(payload.ref))
+    else:
+        raise HTTPException(422, "invalid_resource_selection")
+    return await project_rpc("workspace_attach_idea", user, {
+        "p_owner": user.id, "p_idea": str(idea), "p_id": str(asset), "p_data": data,
+    })
+
+
+@router.post("/files/{idea}/{asset}")
+async def upload(idea: UUID, asset: UUID, file: UploadFile, expected_user_id: UUID = Form(),
+                 user: AuthenticatedUser = Depends(require_workspace_user)):
+    if user.id != str(expected_user_id):
+        raise HTTPException(409, "account_changed")
+    return await idea_files.attach_file(user, idea, asset, file)
+
+
+# Browser GET requests can omit Origin. Use POST so the existing origin
+# checks apply to private downloads without relaxing the router policy.
+@router.post("/files/{idea}/{asset}/download")
+async def fetch_file(idea: UUID, asset: UUID, expected_user_id: UUID = Form(),
+                     user: AuthenticatedUser = Depends(require_workspace_user)):
+    if user.id != str(expected_user_id):
+        raise HTTPException(409, "account_changed")
+    data, mime = await idea_files.read_file(user, idea, asset)
+    return Response(data, media_type=mime, headers={"Cache-Control": "private, no-store",
+                    "Content-Disposition": "attachment", "X-Content-Type-Options": "nosniff",
+                    "Content-Security-Policy": "default-src 'none'; sandbox"})

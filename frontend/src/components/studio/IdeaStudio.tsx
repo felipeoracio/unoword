@@ -1,15 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Archive, ArchiveRestore, Feather, PenLine, Plus } from "lucide-react";
-import { useThoughts, type Thought, type ProjectChoice } from "@/lib/idea-studio";
+import { useThoughts, type Thought, type Filters, type ProjectChoice } from "@/lib/idea-studio";
 import { StudioButton } from "./StudioPrimitives";
 import ThoughtField from "./ThoughtField";
 import "@/styles/idea-studio.css";
+import "@/styles/idea-rich.css";
+import { BrainDump, AdvancedFilters } from "./ThoughtCapture";
+const ThoughtExtras = lazy(() => import("./ThoughtExtras"));
 
 type Translate = (en: string, es: string) => string;
 type Edit = { key: string; value: Thought };
 type Props = {
-  editItem?:Thought;
-  finish?:()=>void;
+  editItem?: Thought;
+  finish?: () => void;
   owner: string;
   language: string;
   initialProject?: string;
@@ -38,6 +41,12 @@ function Card({
   return (
     <article className="uw-thought-card" data-idea={item.id}>
       <div className="uw-thought-tags">
+        {item.category && <span>{item.category}</span>}
+        {!!item.attachments && (
+          <span>
+            {t("Attachments", "Adjuntos")} · {item.attachments}
+          </span>
+        )}
         {item.archived_at && <strong>{t("Archived", "Archivado")}</strong>}
         {!item.project_ids.length && <span>{t("Inbox", "Bandeja")}</span>}
         {projects
@@ -49,6 +58,8 @@ function Card({
             </span>
           ))}
       </div>
+      {item.title && <h3>{item.title}</h3>}
+      {item.tags && <small>{item.tags}</small>}
       <p>
         {long && !expanded ? item.body.split("\n").slice(0, 4).join("\n").slice(0, 180) + "…" : item.body}
       </p>
@@ -80,7 +91,16 @@ function Card({
   );
 }
 
-export default function IdeaStudio({ owner, language, initialProject, panel, shortcut, setShortcut, editItem, finish }: Props) {
+export default function IdeaStudio({
+  owner,
+  language,
+  initialProject,
+  panel,
+  shortcut,
+  setShortcut,
+  editItem,
+  finish,
+}: Props) {
   const t: Translate = (en, es) => (language === "es" ? es : en);
   const [filter, setFilter] = useState(initialProject || "all");
   const [destination, setDestination] = useState(() => {
@@ -95,9 +115,18 @@ export default function IdeaStudio({ owner, language, initialProject, panel, sho
       return fallback;
     }
   });
+  const [filters, setFilters] = useState<Filters>({});
+  const [applied, apply] = useState<Filters>({});
+  const [bulk, setBulk] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => apply(filters), 300);
+    return () => clearTimeout(timer);
+  }, [filters]);
   const [search, setSearch] = useState(""),
     [term, setTerm] = useState("");
-  const [editing, setEditing] = useState<Edit | null>(()=>editItem?{key:crypto.randomUUID(),value:editItem}:null);
+  const [editing, setEditing] = useState<Edit | null>(() =>
+    editItem ? { key: crypto.randomUUID(), value: editItem } : null,
+  );
   const [submitted, setSubmitted] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const top = useRef<HTMLElement>(null);
@@ -131,7 +160,7 @@ export default function IdeaStudio({ owner, language, initialProject, panel, sho
     const timer = setTimeout(() => setTerm(search.trim()), 300);
     return () => clearTimeout(timer);
   }, [search]);
-  const { query, box, pending } = useThoughts(owner, filter, term);
+  const { query, box, pending } = useThoughts(owner, filter, term, applied);
   const [choices, setChoices] = useState<ProjectChoice[]>([]);
   const loaded = query.data?.pages[0]?.projects;
   useEffect(() => {
@@ -168,6 +197,7 @@ export default function IdeaStudio({ owner, language, initialProject, panel, sho
       mutation_id: "",
     });
     changeDraft("");
+    setFilters({});
     setSubmitted(true);
     setFilter(destination || (filter === "inbox" ? "inbox" : "all"));
     setSearch("");
@@ -234,6 +264,15 @@ export default function IdeaStudio({ owner, language, initialProject, panel, sho
                 );
               })}
           </fieldset>
+          <Suspense fallback={null}>
+            <ThoughtExtras
+              key={editing.value.id}
+              idea={editing.value.id}
+              owner={owner}
+              t={t}
+              es={language === "es"}
+            />
+          </Suspense>
           {!editing.value.body.trim() && (
             <p role="alert">
               {t(
@@ -261,40 +300,69 @@ export default function IdeaStudio({ owner, language, initialProject, panel, sho
               "Un recuerdo, una pregunta, una emoción o una idea fugaz. Guárdala antes de que desaparezca.",
             )}
           </p>
-          <ThoughtField
-            label={t("New thought", "Nuevo pensamiento")}
-            input={input}
-            value={draft}
-            change={changeDraft}
-            submit={capture}
-            autoFocus={panel}
-          />
-          <div className="uw-thought-actions">
-            <label>
-              {t("Save to", "Guardar en")}
-              <select
-                aria-label={t("Save to", "Guardar en")}
-                value={destination}
-                onChange={(e) => setDestination(e.target.value)}
-              >
-                <option value="">{t("Inbox", "Bandeja")}</option>
-                {!canCapture && (
-                  <option value={destination} disabled>
-                    {t("Check project", "Revisar proyecto")}
-                  </option>
-                )}
-                {active.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <StudioButton onClick={capture} disabled={!draft.trim() || !canCapture}>
-              <Plus size={17} />
-              {t("Capture Thought", "Guardar pensamiento")}
-            </StudioButton>
-          </div>
+          {!panel && (
+            <BrainDump
+              owner={owner}
+              draft={draft}
+              draftKey={draftKey}
+              destination={destination}
+              active={active}
+              canCapture={canCapture}
+              change={changeDraft}
+              setDestination={setDestination}
+              open={bulk}
+              toggle={setBulk}
+              t={t}
+              complete={(target) => {
+                changeDraft("");
+                setFilter(target || "inbox");
+                setSearch("");
+                setTerm("");
+                setFilters({});
+                setBulk(false);
+                setSubmitted(true);
+                requestAnimationFrame(() => input.current?.focus());
+              }}
+            />
+          )}
+          {!bulk && (
+            <>
+              <ThoughtField
+                label={t("New thought", "Nuevo pensamiento")}
+                input={input}
+                value={draft}
+                change={changeDraft}
+                submit={capture}
+                autoFocus={panel}
+              />
+              <div className="uw-thought-actions">
+                <label>
+                  {t("Save to", "Guardar en")}
+                  <select
+                    aria-label={t("Save to", "Guardar en")}
+                    value={destination}
+                    onChange={(e) => setDestination(e.target.value)}
+                  >
+                    <option value="">{t("Inbox", "Bandeja")}</option>
+                    {!canCapture && (
+                      <option value={destination} disabled>
+                        {t("Check project", "Revisar proyecto")}
+                      </option>
+                    )}
+                    {active.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <StudioButton onClick={capture} disabled={!draft.trim() || !canCapture}>
+                  <Plus size={17} />
+                  {t("Capture Thought", "Guardar pensamiento")}
+                </StudioButton>
+              </div>
+            </>
+          )}
         </section>
       )}
       {setShortcut && (
@@ -361,86 +429,97 @@ export default function IdeaStudio({ owner, language, initialProject, panel, sho
           </div>
         ))}
       </div>
-      {!editItem&&<>
-      <div className="uw-thought-filters">
-        <select
-          aria-label={t("Filter thoughts", "Filtrar pensamientos")}
-          value={filter}
-          onChange={(e) => {
-            const next = e.target.value;
-            setFilter(next);
-            if (!draft) setDestination(active.some((p) => p.id === next) ? next : "");
-          }}
-        >
-          <option value="all">{t("All thoughts", "Todos los pensamientos")}</option>
-          <option value="inbox">{t("Inbox", "Bandeja")}</option>
-          <option value="archive">{t("Archive", "Archivo")}</option>
-          {projects.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-              {p.status === "archived" && t(" (archived)", " (archivado)")}
-            </option>
-          ))}
-        </select>
-        <ThoughtField
-          search
-          label={t("Search thoughts or projects", "Buscar pensamientos o proyectos")}
-          value={search}
-          change={setSearch}
-        />
-      </div>
-      {query.isError || query.isPaused ? (
-        <p role="alert">
-          {t("Couldn’t refresh your thoughts.", "No se pudieron actualizar tus pensamientos.")}
-          <StudioButton variant="ghost" onClick={() => void query.refetch()}>
-            {t("Retry", "Reintentar")}
-          </StudioButton>
-        </p>
-      ) : query.isPending ? (
-        <p role="status">{t("Opening thoughts…", "Abriendo pensamientos…")}</p>
-      ) : (
-        !rows.length && (
-          <p className="uw-thought-empty">
-            {term
-              ? t("No matching thoughts.", "No se encontraron pensamientos.")
-              : filter === "archive"
-                ? t("No archived thoughts.", "No hay pensamientos archivados.")
-                : t("Your next thought has a place here.", "Aquí hay espacio para tu próxima idea.")}
-          </p>
-        )
-      )}
-      <div className="uw-thought-grid">
-        {rows.map((item) => (
-          <Card
-            key={item.id}
-            item={item}
-            projects={projects}
+      {!editItem && (
+        <>
+          <div className="uw-thought-filters">
+            <select
+              aria-label={t("Filter thoughts", "Filtrar pensamientos")}
+              value={filter}
+              onChange={(e) => {
+                const next = e.target.value;
+                setFilter(next);
+                setFilters((f) => ({ ...f, board: undefined }));
+                if (!draft) setDestination(active.some((p) => p.id === next) ? next : "");
+              }}
+            >
+              <option value="all">{t("All thoughts", "Todos los pensamientos")}</option>
+              <option value="inbox">{t("Inbox", "Bandeja")}</option>
+              <option value="archive">{t("Archive", "Archivo")}</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                  {p.status === "archived" && t(" (archived)", " (archivado)")}
+                </option>
+              ))}
+            </select>
+            <ThoughtField
+              search
+              label={t("Search thoughts or projects", "Buscar pensamientos o proyectos")}
+              value={search}
+              change={setSearch}
+            />
+          </div>
+          <AdvancedFilters
+            owner={owner}
             t={t}
-            busy={
-              !!editing || pending.some((entry) => entry.item.id === item.id && entry.status !== "conflict")
-            }
-            edit={() => {
-              setSubmitted(false);
-              setEditing({ key: crypto.randomUUID(), value: item });
-              top.current?.scrollIntoView({ block: "start" });
-            }}
-            archive={() => {
-              box.queue({ ...item, archived_at: item.archived_at ? null : new Date().toISOString() });
-              setSubmitted(true);
-            }}
+            boards={query.data?.pages[0]?.boards || []}
+            value={filters}
+            change={setFilters}
           />
-        ))}
-      </div>
-      {query.hasNextPage && (
-        <StudioButton
-          variant="outline"
-          disabled={query.isFetching}
-          onClick={() => void query.fetchNextPage()}
-        >
-          {t("Show more thoughts", "Ver más pensamientos")}
-        </StudioButton>
+          {query.isError || query.isPaused ? (
+            <p role="alert">
+              {t("Couldn’t refresh your thoughts.", "No se pudieron actualizar tus pensamientos.")}
+              <StudioButton variant="ghost" onClick={() => void query.refetch()}>
+                {t("Retry", "Reintentar")}
+              </StudioButton>
+            </p>
+          ) : query.isPending ? (
+            <p role="status">{t("Opening thoughts…", "Abriendo pensamientos…")}</p>
+          ) : (
+            !rows.length && (
+              <p className="uw-thought-empty">
+                {term
+                  ? t("No matching thoughts.", "No se encontraron pensamientos.")
+                  : filter === "archive"
+                    ? t("No archived thoughts.", "No hay pensamientos archivados.")
+                    : t("Your next thought has a place here.", "Aquí hay espacio para tu próxima idea.")}
+              </p>
+            )
+          )}
+          <div className="uw-thought-grid">
+            {rows.map((item) => (
+              <Card
+                key={item.id}
+                item={item}
+                projects={projects}
+                t={t}
+                busy={
+                  !!editing ||
+                  pending.some((entry) => entry.item.id === item.id && entry.status !== "conflict")
+                }
+                edit={() => {
+                  setSubmitted(false);
+                  setEditing({ key: crypto.randomUUID(), value: item });
+                  top.current?.scrollIntoView({ block: "start" });
+                }}
+                archive={() => {
+                  box.queue({ ...item, archived_at: item.archived_at ? null : new Date().toISOString() });
+                  setSubmitted(true);
+                }}
+              />
+            ))}
+          </div>
+          {query.hasNextPage && (
+            <StudioButton
+              variant="outline"
+              disabled={query.isFetching}
+              onClick={() => void query.fetchNextPage()}
+            >
+              {t("Show more thoughts", "Ver más pensamientos")}
+            </StudioButton>
+          )}
+        </>
       )}
-    </>}
     </section>
   );
 }

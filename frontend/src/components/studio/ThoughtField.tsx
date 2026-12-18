@@ -11,7 +11,10 @@ export default function ThoughtField({
   change,
   search,
   numeric,
-  maxLength = 200,
+  rows,
+  showLabel,
+  maxLength,
+  disabled,
   input,
   submit,
   autoFocus,
@@ -21,7 +24,10 @@ export default function ThoughtField({
   change: (text: string) => void;
   search?: boolean;
   numeric?: boolean;
+  rows?: number;
+  showLabel?: boolean;
   maxLength?: number;
+  disabled?: boolean;
   input?: RefObject<HTMLTextAreaElement | null>;
   submit?: () => void;
   autoFocus?: boolean;
@@ -45,23 +51,35 @@ export default function ThoughtField({
       :focus { outline:2px solid var(--studio-link); outline-offset:2px; }
       ::placeholder { color:var(--studio-muted); opacity:1; }
     `}</style>
+            {showLabel && (
+              <label
+                htmlFor="field"
+                style={{ display: "block", fontSize: 13, fontWeight: 600, marginBottom: 5 }}
+              >
+                {label}
+              </label>
+            )}
             {search ? (
               <input
                 type={numeric ? "text" : "search"}
                 inputMode={numeric ? "numeric" : undefined}
+                id="field"
                 aria-label={label}
-                placeholder={label}
-                maxLength={maxLength}
+                placeholder={showLabel ? undefined : label}
+                disabled={disabled}
+                maxLength={maxLength ?? 200}
                 value={value}
                 onChange={(e) => change(e.target.value)}
               />
             ) : (
               <textarea
                 ref={input}
+                id="field"
                 aria-label={label}
                 autoFocus={autoFocus}
-                rows={3}
-                maxLength={20000}
+                rows={rows ?? 3}
+                disabled={disabled}
+                maxLength={maxLength ?? 20000}
                 value={value}
                 onChange={(e) => change(e.target.value)}
                 onKeyDown={(e) => {

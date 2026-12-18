@@ -9,7 +9,7 @@ const project = owner.slice(0, -2) + "11",
   foreign = owner.slice(0, -2) + "13";
 const migration = (name) =>
   fs.readFileSync(path.resolve(__dirname, "../../supabase/migrations", name + ".sql"), "utf8");
-async function fixture() {
+async function fixture(rich = false) {
   const host = process.env.IDEA_TEST_SOCKET;
   if (!host?.startsWith("/"))
     throw Error("Set IDEA_TEST_SOCKET to an empty disposable PostgreSQL cluster's local socket directory.");
@@ -23,6 +23,7 @@ async function fixture() {
     "20261219010000_idea_storyboard",
     "20261220010000_idea_timeline",
     "20261221010000_idea_mind_map",
+    ...(rich ? ["20261222010000_idea_rich_capture"] : []),
   ]
     .map((name) =>
       migration(name)
@@ -55,6 +56,14 @@ async function fixture() {
       alter table writing_documents enable row level security;
       create policy own_documents on writing_documents using(user_id=auth.uid());
       grant select,insert,update on writing_documents to authenticated;
+      ${
+        rich
+          ? `create table public.ai_documents(id uuid primary key,user_id uuid,document_title text);
+      alter table ai_documents enable row level security;
+      create policy own_sources on ai_documents using(user_id=auth.uid());
+      grant select on ai_documents to authenticated;`
+          : ""
+      }
       ${sql}
       set local role authenticated;
       set local test.uid = '${owner}';`);

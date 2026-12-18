@@ -1,10 +1,19 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
-import { apiPost, apiPut, ApiError } from "./api";
+import { useQuery, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import type { Resource } from "./use-project-workspace";
+import { apiGet, apiPost, apiPut, ApiError } from "./api";
 import { cachedKind, cacheDeleteIfMutation, cachePut } from "./writing-cache";
 
 export type ProjectChoice = { id: string; name: string; status: string };
+export type Filters = Partial<
+  Record<"board" | "category" | "tag" | "document" | "kind" | "date" | "color", string>
+> & { pinned?: boolean };
+export type BoardChoice = { id: string; name: string };
 export type Thought = {
+  title?: string;
+  tags?: string;
+  category?: string;
+  attachments?: number;
   id: string;
   user_id: string;
   body: string;
@@ -14,7 +23,7 @@ export type Thought = {
   archived_at: string | null;
   updated_at: string;
 };
-type Page = { user_id: string; projects: ProjectChoice[] | null; items: Thought[] };
+type Page = { boards?: BoardChoice[]; user_id: string; projects: ProjectChoice[] | null; items: Thought[] };
 type Cursor = { before: string; before_id: string } | null;
 type Pending = Thought & { key: string };
 type Status = "pending" | "saving" | "offline" | "failed" | "conflict" | "storage";
@@ -22,7 +31,7 @@ type Entry = { item: Pending; status: Status };
 const kind = "idea-change";
 const endpoint = "/workspace/ideas";
 const changed = "uno-ideas-refresh";
-const notify = (owner: string) => {
+export const notify = (owner: string) => {
   window.dispatchEvent(new CustomEvent(changed, { detail: owner }));
   try {
     localStorage.setItem(changed, owner + ":" + crypto.randomUUID());
@@ -199,15 +208,25 @@ export function useThoughtQueue(owner: string) {
   useEffect(() => {
     if (box.ready && navigator.onLine) box.retry();
     void box.open();
-  },[box]);
-  return {box,pending};
+  }, [box]);
+  return { box, pending };
 }
-export function useThoughts(owner: string, filter: string, search: string) {
-  const {box,pending}=useThoughtQueue(owner);
+export function useCatalog(owner: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["idea-catalog", owner],
+    enabled,
+    gcTime: 0,
+    retry: false,
+    queryFn: () => apiGet<Resource[]>("/workspace/projects/resources?expected_user_id=" + owner),
+  });
+}
+
+export function useThoughts(owner: string, filter: string, search: string, filters?: Filters) {
+  const { box, pending } = useThoughtQueue(owner);
   const client = useQueryClient();
   const project = ["all", "inbox", "archive"].includes(filter) ? null : filter;
   const query = useInfiniteQuery({
-    queryKey: ["thoughts", owner, filter, search],
+    queryKey: ["thoughts", owner, filter, search, filters],
     retry: false,
     gcTime: 0,
     refetchOnWindowFocus: true,
@@ -220,6 +239,7 @@ export function useThoughts(owner: string, filter: string, search: string) {
         inbox: filter === "inbox",
         archived: filter === "archive",
         search,
+        filters,
         ...pageParam,
       });
       if (

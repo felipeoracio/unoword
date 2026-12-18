@@ -203,3 +203,97 @@ def test_mind_map(studio, monkeypatch):
     assert client.post(BASE + "/map", headers=ORIGIN, json=scope).status_code == 403
     assert client.put(url, headers=ORIGIN, json=save).status_code == 403
     assert len(calls) == 2
+
+
+def test_rich_capture(studio, monkeypatch):
+    client, calls = studio
+    idea, asset = str(uuid4()), str(uuid4())
+    scope = dict(expected_user_id=OWNER)
+    batch = dict(**scope, project_id=None, cards=[dict(id=idea, body=" First\nSecond ")])
+    assert client.post(BASE + "/batch", headers=ORIGIN, json=batch).status_code == 200
+    assert calls[-1][1]["p_cards"] == batch["cards"]
+    for body in [[], batch["cards"] * 2, [dict(id=idea, body=" ")]]:
+        assert client.post(BASE + "/batch", headers=ORIGIN, json={**batch, "cards": body}).status_code == 422
+    link = f"{BASE}/assets/{idea}/{asset}"
+    for url in ["javascript:alert(1)", "https://private@site.test", "https://no space", "file:///etc"]:
+        assert client.put(link, headers=ORIGIN, json=dict(**scope, kind="link", url=url)).status_code == 422
+    assert client.put(link, headers=ORIGIN, json=dict(**scope, kind="link", url="https://example.org")).status_code == 200
+    assert client.post(BASE + "/search", headers=ORIGIN, json=dict(**scope, filters={"kind":"pdf"})).status_code == 200
+    assert calls[-1][0] == "rpc/workspace_search_thoughts"
+    assert client.post(BASE + "/batch", headers={"Origin": "https://other.invalid"}, json=batch).status_code == 403
+
+    async def free(_):
+        return None
+
+    monkeypatch.setattr(workspace, "get_entitlement", free)
+    assert client.post(BASE + "/batch", headers=ORIGIN, json=batch).status_code == 403
+    assert client.post(f"{BASE}/files/{idea}/{asset}/download", data=scope, headers=ORIGIN).status_code == 403
+
+
+def test_private_idea_files(studio, monkeypatch):
+    from io import BytesIO
+    from lib import idea_files
+    from PIL import Image
+
+    client, _ = studio
+    idea, asset = str(uuid4()), str(uuid4())
+    scope = dict(expected_user_id=OWNER)
+    path = f"{BASE}/files/{idea}/{asset}"
+    objects = {}
+    metadata = []
+    png = BytesIO()
+    Image.new("RGB", (16, 16)).save(png, "PNG")
+
+    async def rpc(name, user, data):
+        assert data["p_owner"] == user.id == OWNER and data["p_idea"] == idea
+        if name == "workspace_idea_extras":
+            return {"assets": metadata}
+        assert name == "workspace_attach_idea"
+        row = dict(id=asset, **data["p_data"])
+        if not metadata:
+            metadata.append(row)
+        assert metadata == [row]
+        return {"user_id": OWNER, "id": asset}
+
+    async def upload(key, jwt, content, mime):
+        assert jwt == "private-jwt" and key.startswith(f"{OWNER}/idea-studio/{idea}/{asset}-")
+        assert mime == "image/png"
+        if key in objects:
+            raise SupabaseAPIError(409, "duplicate")
+        objects[key] = content
+
+    async def read(user, key):
+        assert user.id == OWNER
+        return objects[key]
+
+    async def rows(method, name, jwt, params):
+        assert method == "GET" and name == "writing_idea_assets" and jwt == "private-jwt"
+        assert params["user_id"] == "eq." + OWNER and params["hidden"] == "eq.false"
+        return metadata
+
+    monkeypatch.setattr(idea_files, "project_rpc", rpc)
+    monkeypatch.setattr(idea_files, "user_storage_upload", upload)
+    monkeypatch.setattr(idea_files, "download", read)
+    monkeypatch.setattr(idea_files, "user_rest", rows)
+
+    def send(data, uid=OWNER):
+        return client.post(path, data={"expected_user_id":uid}, headers=ORIGIN,
+                           files={"file":("../photo.png", data, "image/png")})
+
+    assert send(b"<svg/>").status_code == 422
+    assert send(b"0" * (idea_files.MAX_BYTES + 1)).status_code == 413
+    assert send(png.getvalue(), str(uuid4())).status_code == 409
+    assert client.post(path + "/download", data=scope, headers=ORIGIN).status_code == 404
+    for _ in range(2):
+        assert send(png.getvalue()).status_code == 200
+    assert metadata[0]["name"] == "photo.png" and len(objects) == 1
+    assert client.post(path + "/download", data=scope).status_code == 403
+    response = client.post(path + "/download", data=scope, headers=ORIGIN)
+    assert response.content == png.getvalue()
+    assert response.headers["content-type"] == "image/png"
+    assert response.headers["cache-control"] == "private, no-store"
+    assert response.headers["x-content-type-options"] == "nosniff"
+    objects[next(iter(objects))] = b"changed"
+    assert client.post(path + "/download", data=scope, headers=ORIGIN).status_code == 409
+    assert idea_files.identify(b"%PDF-1.5\n%%EOF")[0] == "pdf"
+    assert idea_files.identify(b"RIFF0000WAVE")[0] == "audio"
