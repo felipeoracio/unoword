@@ -15,6 +15,7 @@ const timestamp = () => new Date().toISOString();
   const ctx = await chromium.launchPersistentContext("", {
     executablePath: process.env.CHROMIUM_EXECUTABLE,
     headless: true,
+    hasTouch: !!process.env.IDEA_CANVAS,
     viewport: { width: 1440, height: 1000 },
     serviceWorkers: tracking ? "allow" : "block",
     args: [
@@ -81,30 +82,56 @@ const timestamp = () => new Date().toISOString();
     else if (key.startsWith("/workspace/ideas/")) {
       if (body.expected_user_id !== user)
         return route.fulfill({ status: 409, json: { detail: "account_changed" } });
-      const search = key.endsWith("/search");
-      const input = search
-        ? [user, body.search, body.archived, body.inbox, body.project_id, body.before, body.before_id]
-        : [
-            user,
-            key.split("/").pop(),
-            body.revision,
-            body.mutation_id,
-            body.body,
-            body.archived,
-            body.project_ids,
-          ];
+      if (key.includes("/ideas/read/")) {
+        const result = await db.query(
+          "select i.*,array(select project_id from writing_idea_projects l where l.idea_id=i.id) project_ids from writing_ideas i where id=$1 and user_id=$2",
+          [key.split("/").pop(), user],
+        );
+        return route.fulfill({ json: result.rows[0] });
+      }
+      const canvas = key.endsWith("/canvas"),
+        layout = key.endsWith("/canvas/save");
+      const search = key.endsWith("/search") || canvas;
+      const input = canvas
+        ? [user, body.project_id, body.board_id]
+        : layout
+          ? [
+              user,
+              body.project_id,
+              body.board_id,
+              body.revision,
+              body.mutation_id,
+              body.name,
+              JSON.stringify(body.groups),
+              JSON.stringify(body.changes),
+            ]
+          : search
+            ? [user, body.search, body.archived, body.inbox, body.project_id, body.before, body.before_id]
+            : [
+                user,
+                key.split("/").pop(),
+                body.revision,
+                body.mutation_id,
+                body.body,
+                body.archived,
+                body.project_ids,
+              ];
       const run = chain.then(async () => {
         await db.query("savepoint http");
         try {
           await db.query("select set_config('test.uid',$1,true)", [input[0]]);
           const res = await db.query(
-            "select workspace_" + (search ? "find_ideas" : "save_idea") + "($1,$2,$3,$4,$5,$6,$7) as value",
+            "select workspace_" +
+              (canvas ? "idea_canvas" : layout ? "save_canvas" : search ? "find_ideas" : "save_idea") +
+              "(" +
+              input.map((_, i) => "$" + (i + 1)).join(",") +
+              ") as value",
             input,
           );
           value = res.rows[0].value;
         } catch (e) {
           await db.query("rollback to http");
-          if (!e.message.includes("idea_revision_conflict")) errors.push(e.message);
+          if (!e.message.includes("revision_conflict")) errors.push(e.message);
           status = 409;
           value = { detail: "idea_revision_conflict" };
         }
@@ -218,8 +245,27 @@ const timestamp = () => new Date().toISOString();
       message = (type) => popup.evaluate((type) => chrome.runtime.sendMessage({ type }), type);
       assert.equal((await message("START_SESSION")).payload.active, true);
     }
+    if (process.env.IDEA_CANVAS) {
+      await require("./helpers/idea-canvas-flow.cjs")({
+        page,
+        origin,
+        owner,
+        db,
+        button,
+        logs,
+        sleep,
+        shot,
+        accessibility,
+        lose: () => {
+          lost = true;
+        },
+      });
+      assert.deepEqual(errors, []);
+      return;
+    }
     await page.goto(origin + "/ideas");
     await page.getByRole("link", { name: "Idea Studio" }).click();
+    await button("List view").click();
     await page.getByLabel("New thought", { exact: true }).waitFor();
     const start = Date.now();
     await capture(first);
@@ -289,6 +335,7 @@ const timestamp = () => new Date().toISOString();
     await page.goto(origin + "/library?view=projects");
     await button("Memoir").click();
     await button("Open Idea Studio").click();
+    await button("List view").click();
     await page.locator("option", { hasText: "Memoir" }).first().waitFor({ state: "attached" });
     assert.equal(await selector.inputValue(), project);
     lost = true;
@@ -358,6 +405,10 @@ const timestamp = () => new Date().toISOString();
     await capture("A thought beside the manuscript.");
     await cards.filter({ hasText: "beside the manuscript" }).waitFor();
     await shot("editor");
+    await button("Canvas").click();
+    await page.locator(".ic-note").first().waitFor();
+    await button("Back").click();
+    await page.getByLabel("New thought", { exact: true }).waitFor();
     await accessibility(".uw-idea-drawer");
     await page.getByText("Quick capture shortcut").click();
     await page.getByLabel("Capture shortcut").selectOption("KeyI");
@@ -384,6 +435,9 @@ const timestamp = () => new Date().toISOString();
     assert.ok(await page.locator(".uw-idea-drawer").evaluate((el) => el.scrollWidth <= el.clientWidth));
     await button("Open Idea Studio").click();
     await page.waitForURL(/ideas\?view=studio/);
+    await page.getByRole("link", { name: "Freeform Canvas" }).waitFor();
+    await page.getByRole("link", { name: "Freeform Canvas" }).click();
+    await button("List view").click();
     await cards.filter({ hasText: "beside the manuscript" }).waitFor();
     assert.ok(doc.revision > 1);
     await page.setViewportSize({ width: 768, height: 1024 });

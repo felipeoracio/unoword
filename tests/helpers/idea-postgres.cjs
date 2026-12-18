@@ -17,9 +17,13 @@ async function fixture() {
   await db.connect();
   const projects = migration("20261109010000_multi_project_workspace");
   const entitlement = migration("20261104020000_substack_pro_integration");
-  const sql = migration("20261217010000_idea_studio")
-    .replace(/^begin;$/m, "")
-    .replace(/^commit;$/m, "");
+  const sql = ["20261217010000_idea_studio", "20261218010000_idea_canvas"]
+    .map((name) =>
+      migration(name)
+        .replace(/^begin;$/m, "")
+        .replace(/^commit;$/m, ""),
+    )
+    .join("\n");
   try {
     await db.query(`begin;
       create role anon;

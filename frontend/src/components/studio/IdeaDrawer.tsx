@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ArrowUpRight, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useThoughtReconnect } from "@/lib/idea-studio";
@@ -6,6 +6,7 @@ import { recoveryPath } from "@/lib/domain-recovery";
 import IdeaStudio from "./IdeaStudio";
 import { StudioButton } from "./StudioPrimitives";
 
+const Canvas=lazy(()=>import("./IdeaCanvas"));
 type Props = {
   owner: string;
   language: string;
@@ -15,6 +16,7 @@ type Props = {
 export default function IdeaDrawer({ owner, language, beforeNavigate, bookmark }: Props) {
   useThoughtReconnect(owner);
   const navigate = useNavigate();
+  const [canvas,setCanvas]=useState(false);
   const key = "uno-idea-shortcut:" + owner;
   function read() {
     try {
@@ -89,10 +91,10 @@ export default function IdeaDrawer({ owner, language, beforeNavigate, bookmark }
   return (
     <dialog
       ref={dialog}
-      className="uw-idea-drawer"
+      className={canvas?"uw-idea-drawer ic-expanded":"uw-idea-drawer"}
       aria-label="Idea Studio"
       onClose={() => {
-        setOpen(false);
+        setOpen(false);setCanvas(false);
         restore.current?.();
         restore.current = undefined;
       }}
@@ -100,9 +102,12 @@ export default function IdeaDrawer({ owner, language, beforeNavigate, bookmark }
         if (event.target === dialog.current) dialog.current.close();
       }}
     >
-      <div>
+      {canvas?<Suspense fallback={<p role="status">Idea Studio…</p>}>
+        <Canvas owner={owner} language={language} close={()=>setCanvas(false)}/>
+      </Suspense>:<div>
         <header>
           <strong>Idea Studio</strong>
+          {beforeNavigate&&<StudioButton variant="outline" onClick={()=>setCanvas(true)}>{es?"Lienzo":"Canvas"}</StudioButton>}
           <StudioButton
             size="icon"
             variant="ghost"
@@ -146,7 +151,7 @@ export default function IdeaDrawer({ owner, language, beforeNavigate, bookmark }
               : "Your draft hasn’t saved yet. Please retry."}
           </p>
         )}
-      </div>
+      </div>}
     </dialog>
   );
 }

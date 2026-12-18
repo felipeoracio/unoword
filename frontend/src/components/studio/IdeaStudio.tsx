@@ -8,6 +8,8 @@ import "@/styles/idea-studio.css";
 type Translate = (en: string, es: string) => string;
 type Edit = { key: string; value: Thought };
 type Props = {
+  editItem?:Thought;
+  finish?:()=>void;
   owner: string;
   language: string;
   initialProject?: string;
@@ -78,7 +80,7 @@ function Card({
   );
 }
 
-export default function IdeaStudio({ owner, language, initialProject, panel, shortcut, setShortcut }: Props) {
+export default function IdeaStudio({ owner, language, initialProject, panel, shortcut, setShortcut, editItem, finish }: Props) {
   const t: Translate = (en, es) => (language === "es" ? es : en);
   const [filter, setFilter] = useState(initialProject || "all");
   const [destination, setDestination] = useState(() => {
@@ -95,7 +97,7 @@ export default function IdeaStudio({ owner, language, initialProject, panel, sho
   });
   const [search, setSearch] = useState(""),
     [term, setTerm] = useState("");
-  const [editing, setEditing] = useState<Edit | null>(null);
+  const [editing, setEditing] = useState<Edit | null>(()=>editItem?{key:crypto.randomUUID(),value:editItem}:null);
   const [submitted, setSubmitted] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const top = useRef<HTMLElement>(null);
@@ -182,6 +184,7 @@ export default function IdeaStudio({ owner, language, initialProject, panel, sho
     if (!editing) return;
     box.finish(editing.key);
     setEditing(null);
+    finish?.();
   }
   useEffect(
     () => () => {
@@ -358,6 +361,7 @@ export default function IdeaStudio({ owner, language, initialProject, panel, sho
           </div>
         ))}
       </div>
+      {!editItem&&<>
       <div className="uw-thought-filters">
         <select
           aria-label={t("Filter thoughts", "Filtrar pensamientos")}
@@ -436,6 +440,7 @@ export default function IdeaStudio({ owner, language, initialProject, panel, sho
           {t("Show more thoughts", "Ver más pensamientos")}
         </StudioButton>
       )}
+    </>}
     </section>
   );
 }

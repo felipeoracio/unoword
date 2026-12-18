@@ -77,3 +77,46 @@ def test_reject_before_rpc(studio, monkeypatch):
     assert client.put(url, headers=ORIGIN, json=data).status_code == 403
     assert client.post(BASE + "/search", headers=ORIGIN, json={"expected_user_id":OWNER}).status_code == 403
     assert not calls
+
+
+def test_board_routes(studio, monkeypatch):
+    client, calls = studio
+    scope = {"expected_user_id": OWNER, "board_id": OWNER, "project_id": None}
+    result = client.post(BASE + "/canvas", headers=ORIGIN, json=scope)
+    assert result.status_code == 200
+    assert result.headers["cache-control"] == "private, no-store"
+    assert calls[0] == ("rpc/workspace_idea_canvas", {"p_owner": OWNER, "p_board": OWNER, "p_project": None})
+    place = dict(id=str(uuid4()), x=-100, y=20, width=252, group_id=None, color="rose", expanded=True)
+    change = dict(**scope, name="Canvas", revision=0, mutation_id=str(uuid4()), changes=[place], groups=[])
+    endpoint = BASE + "/canvas/save"
+    assert client.put(endpoint, headers=ORIGIN, json=change).status_code == 200
+    assert calls[1][0] == "rpc/workspace_save_canvas"
+    assert calls[1][1]["p_changes"] == [place]
+    for invalid in [dict(width=0), dict(color="script"), dict(body="Cannot edit text here")]:
+        assert client.put(endpoint, headers=ORIGIN, json={**change, "changes": [{**place, **invalid}]}).status_code == 422
+    assert client.put(endpoint, headers=ORIGIN, json={**change, "expected_user_id":str(uuid4())}).status_code == 409
+    assert client.put(endpoint, headers={"Origin":"https://untrusted.invalid"}, json=change).status_code == 403
+
+    async def expired(_):
+        return None
+
+    monkeypatch.setattr(workspace, "get_entitlement", expired)
+    assert client.put(endpoint, headers=ORIGIN, json=change).status_code == 403
+    assert client.post(BASE + "/canvas", headers=ORIGIN, json=scope).status_code == 403
+    assert len(calls)==2
+
+
+def test_only_owner_loads_full_card(studio, monkeypatch):
+    client, _ = studio
+    key = str(uuid4())
+    link = str(uuid4())
+    async def provider(method, table, token, params):
+        assert method == "GET" and table == "writing_ideas" and token == "private-jwt"
+        assert params["id"] == "eq."+key and params["user_id"] == "eq."+OWNER
+        assert params["archived_at"] == "is.null"
+        return [{"id":key, "body":"A"*2000, "writing_idea_projects":[{"project_id":link}]}]
+    monkeypatch.setattr("routers.ideas.user_rest",provider)
+    endpoint = BASE+"/read/"+key
+    assert client.post(endpoint,headers=ORIGIN,json={"expected_user_id":str(uuid4())}).status_code == 409
+    data=client.post(endpoint,headers=ORIGIN,json={"expected_user_id":OWNER}).json()
+    assert data["project_ids"]==[link] and len(data["body"])==2000

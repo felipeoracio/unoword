@@ -17,6 +17,7 @@ type Props = {
   user: Pick<AuthUser, "id" | "ai_access">;
   children: ReactNode;
   editor?: boolean;
+  canvas?: boolean;
   focusMode?: boolean;
   theme?: StudioTheme;
   language?: StudioLanguage;
@@ -25,7 +26,7 @@ type Props = {
 };
 
 /** Presentation-only shell. Existing screens retain their auth, saving and timers. */
-export default function AppShell({ user, children, editor = false, focusMode = false, theme: suppliedTheme, language: suppliedLanguage, beforeNavigate, ideaBookmark }: Props) {
+export default function AppShell({ user, children, canvas, editor = false, focusMode = false, theme: suppliedTheme, language: suppliedLanguage, beforeNavigate, ideaBookmark }: Props) {
   const location = useLocation(), navigate = useNavigate(), preferences = useStudioPreferences();
   const theme = suppliedTheme || preferences.theme, language = suppliedLanguage || preferences.language;
   const es = language === "es", t = (en: string, spanish: string) => es ? spanish : en;
@@ -163,6 +164,10 @@ export default function AppShell({ user, children, editor = false, focusMode = f
     </>;
   }
 
+  if(canvas) return <main className="uw-studio" data-studio-theme={theme} lang={language}>
+    {children}
+    {paid && <IdeaDrawer key={user.id} owner={user.id} language={language}/>}
+  </main>;
   return <div className={`uw-studio${editor ? " uw-studio-editor" : collapsed ? " uw-studio-compact" : ""}${focusMode ? " uw-studio-focused" : ""}`}
     data-studio-theme={theme} lang={language} data-testid="studio-shell"
     style={{

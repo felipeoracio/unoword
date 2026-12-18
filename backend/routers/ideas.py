@@ -3,8 +3,10 @@ from datetime import datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import Field
+from typing import Literal
+from pydantic import BaseModel, ConfigDict, Field
 
+from lib.supabase_client import user_rest
 from lib.auth import AuthenticatedUser
 from lib.projects import project_rpc
 from lib.request_security import trusted_origin
@@ -57,3 +59,78 @@ async def save_idea(idea_id: UUID, payload: IdeaSave, user: AuthenticatedUser = 
         "p_mutation": str(payload.mutation_id), "p_body": payload.body,
         "p_archived": payload.archived, "p_projects": [str(key) for key in payload.project_ids],
     })
+
+
+class CanvasScope(Owned):
+    project_id: UUID | None = None
+    board_id: UUID
+
+
+class CanvasRect(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: UUID
+    x: int = Field(ge=-1000000, le=1000000)
+    y: int = Field(ge=-1000000, le=1000000)
+
+
+class Group(CanvasRect):
+    name: str = Field(min_length=1, max_length=80)
+    w: int = Field(ge=260, le=1000000)
+    h: int = Field(ge=200, le=1000000)
+
+
+class Placement(CanvasRect):
+    group_id: UUID | None
+    width: int = Field(ge=200, le=560)
+    color: Literal["cream", "blue", "sage", "lavender", "rose", "amber", "gray"]
+    expanded: bool
+
+
+class Removal(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: UUID
+    removed: Literal[True]
+
+
+class CanvasSave(CanvasScope):
+    revision: int = Field(ge=0)
+    mutation_id: UUID
+    name: str = Field(min_length=1, max_length=80)
+    groups: list[Group] = Field(max_length=200)
+    changes: list[Placement | Removal] = Field(max_length=10000)
+
+
+def canvas_scope(payload, user):
+    owner(payload, user)
+    return {"p_owner": user.id, "p_board": str(payload.board_id),
+            "p_project": str(payload.project_id) if payload.project_id else None}
+
+
+@router.post("/canvas")
+async def load_canvas(payload: CanvasScope, user: AuthenticatedUser = Depends(require_workspace_user)):
+    return await project_rpc("workspace_idea_canvas", user, canvas_scope(payload, user))
+
+
+@router.put("/canvas/save")
+async def save_canvas(payload: CanvasSave, user: AuthenticatedUser = Depends(require_workspace_user)):
+    args = canvas_scope(payload, user)
+    data = payload.model_dump(mode="json")
+    for field in ("name", "groups", "changes", "revision"):
+        args["p_" + field] = data[field]
+    args["p_mutation"] = str(payload.mutation_id)
+    return await project_rpc("workspace_save_canvas", user, args)
+
+
+@router.post("/read/{idea_id}")
+async def read_thought(idea_id: UUID, payload: Owned,
+                       user: AuthenticatedUser = Depends(require_workspace_user)):
+    owner(payload, user)
+    rows = await user_rest("GET", "writing_ideas", user.access_token, params={
+        "user_id": f"eq.{user.id}", "id": f"eq.{idea_id}", "archived_at": "is.null",
+        "select": "id,user_id,revision,body,updated_at,mutation_id,archived_at,writing_idea_projects(project_id)", "limit": "1",
+    })
+    if not rows:
+        raise HTTPException(404, "idea_not_found")
+    row = rows[0]
+    row["project_ids"] = [link["project_id"] for link in row.pop("writing_idea_projects")]
+    return row

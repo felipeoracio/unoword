@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import IdeaStudio from "@/components/studio/IdeaStudio";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -23,10 +23,13 @@ import "@/styles/studio-home.css";
 import "@/styles/studio-ideas.css";
 import "@/styles/studio-coaching.css";
 
+const Canvas = lazy(()=>import("@/components/studio/IdeaCanvas"));
+
 export default function Ideas() {
   const account = useStudioAccount(), { language } = useStudioPreferences(), navigate = useNavigate();
   const es = language === "es", t = (en: string, spanish: string) => es ? spanish : en;
   const [params] = useSearchParams();
+  const [preferCanvas] = useState(() => !matchMedia("(max-width: 640px)").matches);
   const [now, setNow] = useState(Date.now());
   const [filter, setFilter] = useState("selected"), [search, setSearch] = useState("");
   const [view, setView] = useState<"explore" | "saved">("explore"), [limit, setLimit] = useState(9);
@@ -79,9 +82,18 @@ export default function Ideas() {
 
   if (account.paid && params.get("view")==="studio") {
     const project=params.get("project") || undefined;
+    const studioPath=(mode:string,id?:string|null)=>recoveryPath("/ideas?view=studio&layout="+mode+(id?"&project="+encodeURIComponent(id):""));
+    if(params.get("layout")==="canvas" || (!params.has("layout") && preferCanvas)){
+      return <AppShell user={account.user} canvas><Suspense fallback={<p role="status">{t("Opening canvas…","Abriendo lienzo…")}</p>}>
+        <Canvas key={account.user.id+":"+project} owner={account.user.id} language={language} initialProject={project}
+          close={()=>navigate(recoveryPath(project?"/library?view=projects":"/ideas"))}
+          list={id=>navigate(studioPath("list",id))}/>
+      </Suspense></AppShell>
+    }
     return <AppShell user={account.user}><main className="uw-home uw-ideas uw-idea-page">
       <header className="uw-studio-page-header">
         <div><p className="uw-studio-eyebrow">{t("My thoughts","Mis pensamientos")}</p><h1>Idea Studio</h1></div>
+        <StudioLink to={studioPath("canvas",project)}>{t("Freeform Canvas","Lienzo libre")}</StudioLink>
         <StudioLink to={recoveryPath("/ideas")} variant="outline">{t("Quick Prompts & saved guidance","Ideas rápidas y guía guardada")}</StudioLink>
       </header>
       <div className="uw-home-content"><IdeaStudio key={account.user.id+":"+project} owner={account.user.id} language={language} initialProject={project}/></div>

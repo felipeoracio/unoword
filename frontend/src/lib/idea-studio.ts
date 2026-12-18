@@ -188,7 +188,7 @@ export function useThoughtReconnect(owner: string) {
     return () => window.removeEventListener("online", retry);
   }, [owner]);
 }
-export function useThoughts(owner: string, filter: string, search: string) {
+export function useThoughtQueue(owner: string) {
   let outbox = queues.get(owner);
   if (!outbox) {
     outbox = new Outbox(owner);
@@ -196,6 +196,14 @@ export function useThoughts(owner: string, filter: string, search: string) {
   }
   const box = outbox;
   const pending = useSyncExternalStore(box.subscribe, box.snapshot);
+  useEffect(() => {
+    if (box.ready && navigator.onLine) box.retry();
+    void box.open();
+  },[box]);
+  return {box,pending};
+}
+export function useThoughts(owner: string, filter: string, search: string) {
+  const {box,pending}=useThoughtQueue(owner);
   const client = useQueryClient();
   const project = ["all", "inbox", "archive"].includes(filter) ? null : filter;
   const query = useInfiniteQuery({
@@ -237,8 +245,6 @@ export function useThoughts(owner: string, filter: string, search: string) {
     };
     window.addEventListener(changed, local);
     window.addEventListener("storage", external);
-    if (box.ready && navigator.onLine) box.retry();
-    void box.open();
     return () => {
       window.removeEventListener(changed, local);
       window.removeEventListener("storage", external);
