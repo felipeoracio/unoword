@@ -2,7 +2,7 @@
 
 ## Release status
 
-Phase 2 is live on [UnoWord](https://unoword.app/ideas?view=studio). GitHub branch `release/web-studio-refresh` and Vercel production deployment `dpl_Aj9q9tN5DoD8gvnbFRxw6bVbzstf` use commit `d2bdba5`. The existing Uno Word Supabase project received `20261218010000_idea_canvas.sql`. Production checks confirmed both new tables have RLS, no anonymous read or save access and no authenticated direct update. The public page returned 200 and signed-out access to the canvas API returned 401. No customer account writes were used for verification.
+Phase 2 is live on [UnoWord](https://unoword.app/ideas?view=studio). GitHub branch `release/web-studio-refresh` and Vercel production deployment `dpl_Aj9q9tN5DoD8gvnbFRxw6bVbzstf` use commit `d2bdba5`. The existing UnoWord Supabase project received `20261218010000_idea_canvas.sql`. Production checks confirmed both new tables have RLS, no anonymous read or save access and no authenticated direct update. The public page returned 200 and signed-out access to the canvas API returned 401. No customer account writes were used for verification.
 
 Phase 3 is local on `feat/idea-studio-storyboard`. It has no production migration or deployment. Phase 4, Timeline, has not started.
 
