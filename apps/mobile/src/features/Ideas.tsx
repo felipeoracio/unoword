@@ -1,3 +1,4 @@
+import { IdeaInbox } from "./IdeaInbox";
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
@@ -51,6 +52,7 @@ export default function Ideas() {
   return (
     <Screen title="Find your next direction">
       <Label muted>Inspiration for your own words.</Label>
+      {account?.features.writing_editor && repo?.owner === account.id && repo && <IdeaInbox key={repo.owner} repo={repo} online={online}/>}
       <Card>
         <Heading>Quick Prompt</Heading>
         <Label muted>

@@ -81,7 +81,14 @@ const store: Store = {
   },
 };
 let projectState=emptyProjectState(owner);
+const inbox=new Map<string, {id:string;body:string;user_id:string}>();
 const api: Transport = async (method, path, body: any) => {
+  if(path==='/workspace/ideas/batch'){
+    if(body.expected_user_id!==owner||body.project_id!==null)throw Error()
+    for(const c of body.cards)inbox.set(c.id,{...c,user_id:owner})
+    return {user_id:owner,count:body.cards.length} as any
+  }
+  if(path==='/workspace/ideas/search')return {user_id:owner,items:[...inbox.values()]} as any
   if(path==='/workspace/projects')return projectState as any;
   if(/^\/workspace\/projects\/[0-9a-f-]+$/.test(path)&&method==='PUT'){const id=path.split('/').pop()!;const row={...body,id,user_id:owner,revision:body.revision+1,created_at:new Date().toISOString(),updated_at:new Date().toISOString()};projectState.projects=[row,...projectState.projects.filter(p=>p.id!==id)];return row as any}
   if(path==='/workspace/projects/active'){projectState.preferences={...projectState.preferences,...body,active_project_id:body.project_id,revision:body.revision+1};return projectState.preferences as any}

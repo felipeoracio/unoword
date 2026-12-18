@@ -81,6 +81,12 @@ Apple login and production in-app purchases are not implemented in this mileston
   paid access enables week/month/year/all ranges.
 - **Ideas:** the same bilingual local **Quick Prompt** bank for everyone;
   eligible accounts add the existing three AI modes, saved ideas and feedback.
+  The Idea Studio panel saves personal thoughts to the unassigned Inbox through
+  the workspace batch endpoint. It queues confirmed captures in the encrypted
+  account store before upload and retries the same card ID on reconnection
+  while Ideas is mounted, on reopening Ideas, or on Retry. Open Ideas Inbox
+  to read the latest five thoughts. Refresh for changes from another device.
+  The full board and attached files remain available in the web app.
 - **Profile:** account/subscription status, shared goal/timezone/themes/language,
   the existing Writing Profile, actual server AI allowance, appearance, optional
   device reminders, privacy/terms/support and logout.

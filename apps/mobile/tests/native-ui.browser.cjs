@@ -178,6 +178,17 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
       }
     }
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(origin+'/?screen=Ideas');
+    await page.getByLabel("What’s on your mind?").fill("Footsteps on the platform.");
+    await page.getByRole("button",{name:"Capture thought"}).click();
+    await page.getByText("Saved to Ideas Inbox").waitFor();
+    await page.getByRole("button",{name:"Ideas Inbox"}).click();
+    await page.getByText("Footsteps on the platform.").waitFor();
+    await page.screenshot({path:path.join(out,"inbox.png")});
+    await page.goto(origin+'/?screen=Ideas&plan=free');
+    await page.getByText("Quick Prompt",{exact:true}).first().waitFor();
+    assert.equal(await page.getByLabel("What’s on your mind?").count(),0);
+    console.log("PASS native Pro capture and retrieval and Free Quick Prompt");
     await page.goto(origin+'/?screen=Projects');
     await page.getByRole('button',{name:'New Project',exact:true}).click();
     await page.getByRole('textbox',{name:'Project name',exact:true}).fill('Native Memoir');
