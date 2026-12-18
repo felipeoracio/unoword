@@ -1205,6 +1205,26 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           if (state.active) local.push({id:String(state.startedAt),startedAt:state.startedAt,typedWords:state.typedWords || 0});
           sendResponse({ok:true,ownerId:account.userId,sessions:local});return;
         }
+        case 'CAPTURE_STUDIO_THOUGHT': {
+          const current = await getAccount();
+          // Only the extension popup can create a card. Never take a page URL,
+          // tab selection or text from a content script as an implicit source.
+          if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL('popup/popup.html') ||
+              !current.authenticated || !current.aiAccess || !current.userId ||
+              current.userId !== msg.owner || typeof msg.body !== 'string' ||
+              !msg.body.trim() || msg.body.length > 20000 || !/^[0-9a-f-]{36}$/i.test(msg.id)) {
+            sendResponse({ok:false}); return;
+          }
+          try {
+            const result = await self.WCApi.post('/workspace/ideas/batch', {
+              expected_user_id:current.userId, project_id:null, cards:[{id:msg.id, body:msg.body}]
+            });
+            const after = await getAccount();
+            sendResponse({ok:after.authenticated && after.userId === current.userId &&
+              result.user_id === current.userId && result.count === 1});
+          } catch { sendResponse({ok:false}); }
+          return;
+        }
         case 'GET_PROJECT_WORKSPACE':
         case 'GET_PROJECT_RESOURCES':
         case 'SET_ACTIVE_PROJECT': {

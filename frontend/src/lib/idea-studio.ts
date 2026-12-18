@@ -263,9 +263,33 @@ export function useThoughts(owner: string, filter: string, search: string, filte
     const external = (event: StorageEvent) => {
       if (event.key === changed && event.newValue?.startsWith(owner + ":")) refresh();
     };
+    // The extension popup can save without changing the tab's visibility.
+    // Coalesce focus events and let an in-flight visibility refresh finish.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const focus = () => {
+      const since = Date.now();
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (document.hidden || !navigator.onLine) return;
+        void client.refetchQueries(
+          {
+            type: "active",
+            predicate: (q) =>
+              ["thoughts", "idea-extras"].includes(String(q.queryKey[0])) &&
+              q.queryKey[1] === owner &&
+              q.state.fetchStatus === "idle" &&
+              q.state.dataUpdatedAt < since,
+          },
+          { cancelRefetch: false },
+        );
+      }, 180);
+    };
+    window.addEventListener("focus", focus);
     window.addEventListener(changed, local);
     window.addEventListener("storage", external);
     return () => {
+      clearTimeout(timer);
+      window.removeEventListener("focus", focus);
       window.removeEventListener(changed, local);
       window.removeEventListener("storage", external);
     };

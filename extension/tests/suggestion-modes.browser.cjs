@@ -30,7 +30,7 @@ const sourceId = '00000000-0000-4000-8000-000000000002';
     let messageListener;
     const chrome = {
       storage:{local:{get:async key=>({[key]:storage[key]}),set:async value=>Object.assign(storage,value)}},
-      runtime:{onInstalled:{addListener(){}},onMessage:{addListener(listener){messageListener=listener;}},sendMessage:async msg=>{
+      runtime:{id:'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', getURL:path=>'chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/'+path,onInstalled:{addListener(){}},onMessage:{addListener(listener){messageListener=listener;}},sendMessage:async msg=>{
         await page.evaluate(message=>(window.backgroundListeners||[]).forEach(listener=>listener(message)),msg).catch(()=>{});
       }},
       tabs:{query:async()=>[{id:7}],sendMessage:(_id,_msg,callback)=>callback({ok:true,text:'Actual tab draft about observing tides before making a decision.'})},
@@ -43,6 +43,11 @@ const sourceId = '00000000-0000-4000-8000-000000000002';
       let body, status=200;
       if (route==='/auth/me') {body={id:userId,email:'qa@example.com',plan:accountPlan,ai_access:accountPlan==='pro'};if(accountPlan==='signed_out') {status=401;body={detail:'Authentication required'};}}
       else if (['/documents','/links','/ai/memories'].includes(route)) body=[];
+      else if(route==='/workspace/ideas/batch'){
+        const first=requests.filter(r=>r.route===route).length===1;
+        if(first)throw Error("lost acknowledgement")
+        body={user_id:userId,count:1}
+      }
       else if (route==='/ai/ideas') body=saved;
       else if (route==='/ai/idea-options') body=[{id:sourceId,title:'Solar ferry notes',kind:'file'}];
       else if(route.startsWith('/progress/streak'))body={user_id:userId,displayedStreak:1,hasUnlimitedStreakAccess:accountPlan==='pro',streakLimitReached:false,timezone:'UTC',asOf:new Date().toISOString()};
@@ -79,11 +84,16 @@ const sourceId = '00000000-0000-4000-8000-000000000002';
     worker.self=worker;
     worker.importScripts=(...files)=>files.forEach(file=>vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),worker,{filename:file}));
     vm.runInContext(fs.readFileSync(path.join(root,'background.js'),'utf8'),worker,{filename:'background.js'});
-    const message=msg=>new Promise(resolve=>messageListener(msg,{},resolve));
+    const message=msg=>new Promise(resolve=>messageListener(msg,{id:chrome.runtime.id,url:chrome.runtime.getURL('popup/popup.html')},resolve));
     await page.exposeFunction('backgroundMessage',message);
     await page.addInitScript(()=>{
       window.backgroundListeners=[];
-      window.chrome={runtime:{onMessage:{addListener:listener=>window.backgroundListeners.push(listener)},getManifest:()=>({version:'test'}),sendMessage:(msg,callback)=>window.backgroundMessage(msg).then(response=>{callback(response);if(msg.type==='GET_AI_SUGGESTION')window.completedAI=(window.completedAI||0)+1;})}};
+      Object.defineProperty(crypto,'randomUUID',{value:()=> '00000000-0000-4000-8000-000000000005'})
+      window.chrome={storage:{session:{
+        get:async key=>({[key]:JSON.parse(sessionStorage.getItem(key)||'null')}),
+        set:async obj=>Object.entries(obj).forEach(([k,v])=>sessionStorage.setItem(k,JSON.stringify(v))),
+        remove:async key=>sessionStorage.removeItem(key)
+      }},runtime:{onMessage:{addListener:listener=>window.backgroundListeners.push(listener)},getManifest:()=>({version:'test'}),sendMessage:(msg,callback)=>window.backgroundMessage(msg).then(response=>{callback(response);if(msg.type==='GET_AI_SUGGESTION')window.completedAI=(window.completedAI||0)+1;})}};
     });
     await page.route('http://popup.test/**',async route=>{
       const pathname=new URL(route.request().url()).pathname;
@@ -105,6 +115,30 @@ const sourceId = '00000000-0000-4000-8000-000000000002';
     await page.click('#nav-ideas');
     await page.waitForFunction(()=>!document.querySelector('#suggestion-controls').hidden);
     assert.equal(suggestions.length,0,'Opening the popup must not spend AI allowance');
+    await page.click('#studio-inbox summary')
+    await page.fill('#studio-text','A letter from the old station.')
+    await capture('inbox')
+    await page.click('#studio-save')
+    await page.getByText(/Save unconfirmed/).waitFor()
+    await page.reload()
+    await page.click('#nav-ideas')
+    await page.waitForFunction(()=>document.querySelector('#studio-save').textContent==='Retry')
+    await page.click('#studio-save')
+    await page.getByText('Saved to Ideas Inbox',{exact:true}).waitFor()
+    const captures=requests.filter(r=>r.route==='/workspace/ideas/batch')
+    assert.equal(captures.length,2)
+    assert.deepEqual(captures[0].payload,captures[1].payload)
+    assert.equal(captures[0].payload.cards[0].body,'A letter from the old station.')
+    assert.equal(captures[0].payload.expected_user_id,userId)
+    assert.equal(captures[0].payload.project_id,null)
+    assert.equal(storage.wc_state.typedWords,0)
+    assert.equal(suggestions.length,0)
+    const attack={type:'CAPTURE_STUDIO_THOUGHT',owner:userId, ...captures[0].payload.cards[0]}
+    assert.equal((await new Promise(r=>messageListener(attack,{id:chrome.runtime.id,url:'https://example.org/'},r))).ok,false)
+    assert.equal((await message({...attack,owner:sourceId})).ok,false)
+    assert.equal(requests.filter(r=>r.route==='/workspace/ideas/batch').length,2)
+    await page.click('#studio-inbox summary')
+    console.log('PASS owner-only Chrome capture, reload retry, sender isolation, no activity or AI requests')
     async function choose(mode) {await page.locator(`label:has(input[value="${mode}"])`).click();}
     async function generate(mode) {
       const before=suggestions.length;
@@ -240,6 +274,7 @@ const sourceId = '00000000-0000-4000-8000-000000000002';
     assert.deepEqual(JSON.parse(JSON.stringify(storage.wc_prompt)),proAnother,'Original uses identical selection, history and limits on Free and Pro');
     await page.evaluate(async()=>{await selectSuggestionMode('new_topic');await refreshAiSuggestion();});
     assert.equal(await page.locator('.wc__mode-option:visible').count(),1,'Free cannot programmatically select an AI mode');
+    assert(await page.locator('#studio-inbox').isHidden());
     const denied=await message({type:'GET_AI_SUGGESTION',mode:'new_topic'});assert.equal(denied.reason,'plan_required');
     assert.equal(requests.filter(r=>r.route==='/ai/suggestion').length,paidCalls,'Original and Free gating never spend AI allowance');
     accountPlan='signed_out';storage.wc_settings.plan='free';

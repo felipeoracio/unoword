@@ -1,4 +1,11 @@
-import { useRef, useState, useEffect, useLayoutEffect, type PointerEvent as ReactPointer } from "react";
+import {
+  useCallback,
+  useRef,
+  useState,
+  useEffect,
+  useLayoutEffect,
+  type PointerEvent as ReactPointer,
+} from "react";
 import {
   bounds,
   clamp,
@@ -53,12 +60,16 @@ export function useCanvasGestures(session: BoardSession, layout: Layout) {
   const frame = useRef(0),
     positions = useRef(new Map<number, Point>()),
     gesture = useRef<Drag | null>(null);
+  const stage = useRef<DOMRect | null>(null);
   const latest = useRef(view);
   latest.current = view;
   const center = { x: size.w / 2, y: size.h / 2 };
   useLayoutEffect(() => {
     const node = field.current!;
-    const observer = new ResizeObserver(() => setSize({ w: node.clientWidth, h: node.clientHeight }));
+    const observer = new ResizeObserver(() => {
+      stage.current = null;
+      setSize({ w: node.clientWidth, h: node.clientHeight });
+    });
     observer.observe(node);
     const wheel = (e: WheelEvent) => {
       const inner = (e.target as HTMLElement).closest(".ic-body");
@@ -111,10 +122,10 @@ export function useCanvasGestures(session: BoardSession, layout: Layout) {
       y: Math.round(center.y - 24 - (b.y + b.h / 2) * z),
     }));
   }
-  function choose(id: string, add = false) {
+  const choose = useCallback((id: string, add = false) => {
     setGroup(undefined);
     select((s) => (add ? (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]) : [id]));
-  }
+  }, []);
   function groupMembers(id: string) {
     return Object.keys(layout.places).filter((k) => layout.places[k].group_id === id);
   }
@@ -129,8 +140,23 @@ export function useCanvasGestures(session: BoardSession, layout: Layout) {
       distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
     };
   }
+  // The stage is fixed during a gesture. Avoid a forced layout read for every
+  // pointer sample. A resize or scroll refreshes the cached stage bounds.
+
+  useLayoutEffect(() => {
+    const invalidate = () => {
+      stage.current = null;
+    };
+    window.addEventListener("scroll", invalidate, true);
+    window.addEventListener("resize", invalidate);
+    return () => {
+      window.removeEventListener("scroll", invalidate, true);
+      window.removeEventListener("resize", invalidate);
+    };
+  }, []);
   function point(e: ReactPointer) {
-    const rect = field.current!.getBoundingClientRect();
+    if (!positions.current.size) stage.current = null;
+    const rect = (stage.current ??= field.current!.getBoundingClientRect());
     return { x: e.clientX - rect.left, y: e.clientY - rect.top };
   }
   function down(e: ReactPointer<HTMLDivElement>) {
@@ -182,7 +208,9 @@ export function useCanvasGestures(session: BoardSession, layout: Layout) {
     if (kind === "pinch") {
       if (positions.current.size === 2) {
         const { mid, distance } = pinch();
-        setView(zoomAt(v, (v.zoom * distance) / g.distance!, start, mid));
+        const next = zoomAt(v, (v.zoom * distance) / g.distance!, start, mid);
+        latest.current = next;
+        setView(next);
       }
       return;
     }
@@ -227,6 +255,19 @@ export function useCanvasGestures(session: BoardSession, layout: Layout) {
     if (e.type === "pointerup") {
       positions.current.set(e.pointerId, point(e));
       const result = draw();
+      if (gesture.current?.kind === "pinch" && positions.current.size === 2) {
+        // One finger can continue panning without selecting or moving a card.
+        positions.current.delete(e.pointerId);
+        gesture.current = {
+          kind: "pan",
+          start: positions.current.values().next().value!,
+          view: latest.current,
+          layout,
+          ids: [],
+        };
+        setDragging("pan");
+        return;
+      }
       if (result && gesture.current?.layout === session.state.layout) session.commit(result);
     }
     positions.current.clear();

@@ -277,8 +277,19 @@ export class BoardSession {
       )
         void this.refresh();
     };
+    let wake: ReturnType<typeof setTimeout> | undefined;
     const focus = () => {
-      if (!document.hidden && navigator.onLine && !this.queue.length) void this.refresh();
+      clearTimeout(wake);
+      wake = setTimeout(() => {
+        if (
+          !document.hidden &&
+          navigator.onLine &&
+          !this.loading &&
+          !this.queue.length &&
+          !document.querySelector(".ic-stage[data-drag]")
+        )
+          void this.refresh();
+      }, 180);
     };
     const online = () => {
       if (this.queue.length) void this.flush();
@@ -287,12 +298,15 @@ export class BoardSession {
     window.addEventListener("uno-ideas-refresh", thought);
     window.addEventListener("storage", external);
     window.addEventListener("online", online);
+    window.addEventListener("focus", focus);
     document.addEventListener("visibilitychange", focus);
     void this.refresh();
     return () => {
       window.removeEventListener("uno-ideas-refresh", thought);
       window.removeEventListener("storage", external);
       window.removeEventListener("online", online);
+      clearTimeout(wake);
+      window.removeEventListener("focus", focus);
       document.removeEventListener("visibilitychange", focus);
     };
   };

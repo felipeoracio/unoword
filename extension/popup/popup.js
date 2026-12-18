@@ -261,6 +261,68 @@ function sendMessage(msg) {
   });
 }
 
+const studioInbox = (() => {
+  const panel = $('studio-inbox'), field = $('studio-text'), save = $('studio-save'), status = $('studio-status');
+  let owner, pending, busy = false, version = 0;
+  const key = id => 'studio:pending:' + id;
+  function render(message) {
+    field.readOnly = busy || !!pending;
+    save.disabled = busy || !field.value.trim();
+    save.textContent = t(pending ? 'studio.retry' : 'studio.save');
+    if (message !== undefined) status.textContent = message ? t('studio.' + message) : '';
+  }
+  async function sync() {
+    const next = isPro() ? account.userId : null;
+    if (next === owner) return;
+    const stamp = ++version;
+    owner = next;
+    field.value = '';
+    panel.open = false;
+    panel.hidden = !owner;
+    pending = null;
+    busy = !!owner;
+    render('');
+    if (!owner) return;
+    try {
+      const entry = (await chrome.storage.session.get(key(next)))[key(next)];
+      if (stamp !== version) return;
+      if (entry?.owner === next) {
+        pending = entry;
+        field.value = entry.body;
+        panel.open = true;
+      }
+    } catch { /* Session storage is required only for submissions. */ }
+    if (stamp === version) { busy = false; render(pending ? 'failed' : ''); }
+  }
+  panel.addEventListener('toggle', () => { if (panel.open) field.focus(); });
+  field.addEventListener('input', () => render(''));
+  save.addEventListener('click', async () => {
+    if (busy || !owner || !isPro() || owner !== account.userId || !field.value.trim()) return;
+    const stamp = version;
+    const entry = pending || {owner, body:field.value, id:crypto.randomUUID()};
+    busy = true;
+    render('saving');
+    try {
+      await chrome.storage.session.set({[key(entry.owner)]:entry});
+      if (stamp !== version) return;
+      pending = entry;
+      const result = await sendMessage({type:'CAPTURE_STUDIO_THOUGHT', ...entry});
+      if (stamp !== version || !result.ok) throw Error();
+      await chrome.storage.session.remove(key(entry.owner));
+      if (stamp !== version) return;
+      pending = null;
+      field.value = '';
+      render('saved');
+      field.focus();
+    } catch {
+      if (stamp === version) render(pending ? 'failed' : 'storage');
+    } finally {
+      if (stamp === version) { busy = false; render(); }
+    }
+  });
+  return {sync};
+})();
+
 // ---------- formatting ----------
 
 function fmtNumber(n) { return Number(n || 0).toLocaleString(getLang() === 'es' ? 'es-ES' : 'en-US'); }
@@ -758,6 +820,7 @@ function updateSuggestionAccount(next, { refreshOptions = true } = {}) {
     if (identityChanged && typeof clearSecurityForms === 'function') clearSecurityForms();
   }
   account = next;
+  studioInbox.sync();
   window.dispatchEvent(new Event('uno-rewards-refresh'));
   window.dispatchEvent(new Event('uno-project-refresh'));
   if (refreshOptions && settings) {
@@ -792,6 +855,7 @@ function renderModePicker() {
   els.promptAnother.hidden = !original;
   els.ideasAccess.hidden = original || aiAccess;
   $('ideas-open-saved').hidden = !aiAccess;
+  studioInbox.sync();
   $('personalization-explainer').hidden = original || !pro;
 }
 

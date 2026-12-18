@@ -9,6 +9,7 @@ module.exports = async ({ page, origin, db, owner, id, project, button, shot, ac
         args,
       )
     ).rows[0].v;
+  let searches = 0;
   const files = new Map();
   let lost = !process.env.IDEA_RICH_DEMO;
   let offlineDetails = lost;
@@ -30,6 +31,7 @@ module.exports = async ({ page, origin, db, owner, id, project, button, shot, ac
     const b = path === "files" ? {} : req.postDataJSON();
     if (path !== "files") assert.equal(b.expected_user_id, owner);
     let json;
+    if (path === "search") searches++;
     if (path === "search")
       json = await call(
         "search_thoughts",
@@ -249,6 +251,20 @@ module.exports = async ({ page, origin, db, owner, id, project, button, shot, ac
   await accessibility(".uw-thoughts");
   await button("Clear filters").click();
   await cards.nth(2).waitFor();
+  // Simulate a separate signed-in client saving while this tab stays visible.
+  const baseline = searches;
+  await call(
+    "capture_batch",
+    owner,
+    null,
+    JSON.stringify([{ id: crypto.randomUUID(), body: "A thought from another device." }]),
+  );
+  await page.evaluate(() => {
+    for (let i = 0; i < 4; i++) window.dispatchEvent(new Event("focus"));
+  });
+  await cards.filter({ hasText: "A thought from another device." }).waitFor();
+  assert.equal(searches, baseline + 1);
+  console.log("PASS remote capture appeared after focus with one refresh");
   assert(!logs.some((x) => x.key.includes("activity") && x.method !== "GET"));
   assert.equal(
     Number((await db.query("select revision from writing_documents where id=$1", [id])).rows[0].revision),

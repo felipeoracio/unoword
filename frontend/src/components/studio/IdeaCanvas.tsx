@@ -1,5 +1,7 @@
 import {
   lazy,
+  memo,
+  useCallback,
   Suspense,
   useEffect,
   useMemo,
@@ -47,6 +49,8 @@ import {
   patch,
   writeBoard,
   type Group,
+  type Place,
+  type Item,
   type Layout,
   type Scope,
 } from "@/lib/idea-canvas";
@@ -169,6 +173,91 @@ export default function IdeaCanvas(props: Props) {
     />
   );
 }
+// Dragging changes only the moved place objects. Keep the other visible
+// cards and their controls out of React's per-frame rendering path.
+const CanvasNote = memo(function CanvasNote({
+  item,
+  p,
+  groupName,
+  selected,
+  tiny,
+  language,
+  choose,
+  edit,
+  expand,
+}: {
+  item: Item;
+  p: Place;
+  groupName?: string;
+  selected: boolean;
+  tiny: boolean;
+  language: string;
+  choose: (id: string, add: boolean) => void;
+  edit: (id: string) => void;
+  expand: (id: string) => void;
+}) {
+  const id = item.id;
+  const t = (en: string, es: string) => (language === "es" ? es : en);
+  if (tiny)
+    return (
+      <div
+        className="ic-note ic-tiny"
+        data-card={id}
+        data-selected={selected}
+        data-color={p.color}
+        style={{
+          width: p.width,
+          height: height(p),
+          transform: "translate(" + p.x + "px," + p.y + "px)",
+        }}
+      >
+        {item.body.slice(0, 44)}
+      </div>
+    );
+  return (
+    <article
+      data-card={id}
+      data-color={p.color}
+      data-selected={selected}
+      data-group-id={p.group_id || ""}
+      className="ic-note"
+      style={{
+        width: p.width,
+        height: height(p),
+        transform: "translate(" + p.x + "px," + p.y + "px)",
+      }}
+    >
+      <div className="ic-note-tools">
+        <button
+          aria-label={t("Select ", "Seleccionar ") + item.body.slice(0, 56)}
+          aria-pressed={selected}
+          onClick={() => choose(id, true)}
+        >
+          {selected ? <Check /> : <span />}
+        </button>
+        <span>{groupName}</span>
+        <button aria-label={t("Edit thought", "Editar pensamiento")} onClick={() => edit(id)}>
+          <PenLine />
+        </button>
+        <button
+          aria-label={
+            p.expanded
+              ? t("Collapse thought", "Contraer pensamiento")
+              : t("Expand thought", "Ampliar pensamiento")
+          }
+          onClick={() => expand(id)}
+        >
+          <Expand />
+        </button>
+      </div>
+      <p tabIndex={p.expanded ? 0 : undefined} className={"ic-body" + (p.expanded ? " scrollable" : "")}>
+        {item.body}
+        {item.long ? "…" : ""}
+      </p>
+      <span data-resize="" className="ic-resize" />
+    </article>
+  );
+});
 function Canvas({
   owner,
   language,
@@ -205,9 +294,29 @@ function Canvas({
   const group = layout.groups.find((a) => a.id === activeGroup);
   const items = useMemo(() => new Map(remote?.items.map((i) => [i.id, i])), [remote?.items]);
   const ids = selection.filter((id) => layout.places[id] && items.has(id));
-  const keys = Object.keys(displayed.places).filter((id) => items.has(id));
-  const selected = new Set(ids);
+  const keys = useMemo(
+    () => Object.keys(layout.places).filter((id) => items.has(id)),
+    [layout.places, items],
+  );
+  const groupNames = useMemo(() => new Map(displayed.groups.map((a) => [a.id, a.name])), [displayed.groups]);
+  const editNote = useCallback((id: string) => {
+    setEditId(id);
+    setTerm("");
+    setName("");
+    setError("");
+    show("edit");
+  }, []);
   const disabled = status === "conflict" || status === "unavailable" || status === "loading";
+  const expandNote = useCallback(
+    (id: string) => {
+      const current = session.state.layout;
+      const p = current.places[id];
+      if (p && !disabled) session.commit(patch(current, [id], { expanded: !p.expanded }));
+    },
+    [session, disabled],
+  );
+  const selected = new Set(ids);
+
   const title = {
     edit: t("Thought details", "Detalles"),
     capture: t("What’s on your mind?", "¿En qué estás pensando?"),
@@ -378,7 +487,7 @@ function Canvas({
     if (b) g.setView((v) => ({ ...v, x: 40 - b.x * v.zoom, y: 72 - b.y * v.zoom }));
   }
   function keyboard(e: KeyboardEvent) {
-    if (e.nativeEvent.isComposing || modal || g.dragging) return;
+    if (e.nativeEvent.isComposing || modal || g.dragging || e.target !== e.currentTarget) return;
     const mod = e.ctrlKey || e.metaKey;
     const step = e.shiftKey ? 80 : 20;
     if (mod && e.key.toLowerCase() === "z") {
@@ -386,6 +495,8 @@ function Canvas({
     } else if (mod && e.key.toLowerCase() === "a") {
       g.setGroup(undefined);
       select(keys);
+    } else if (e.key === "Enter" && ids.length === 1 && !group) {
+      editNote(ids[0]);
     } else if (e.key === "Escape" && (ids.length || group)) {
       clear();
       e.stopPropagation();
@@ -546,8 +657,8 @@ function Canvas({
         ref={g.field}
         tabIndex={0}
         aria-label={t(
-          "Canvas. Arrow keys move selection or pan.",
-          "Lienzo. Usa las flechas para mover la selección o la vista.",
+          "Canvas. Arrow keys move selection or pan. Enter edits one selected thought.",
+          "Lienzo. Usa las flechas para mover la selección o la vista. Intro edita una idea seleccionada.",
         )}
         onKeyDown={keyboard}
         {...g.handlers}
@@ -592,72 +703,19 @@ function Canvas({
             const p = displayed.places[id],
               item = items.get(id)!;
             if (!g.visible(p, p.width, height(p))) return null;
-            if (view.zoom < 0.34)
-              return (
-                <div
-                  key={id}
-                  className="ic-note ic-tiny"
-                  data-card={id}
-                  data-selected={selected.has(id)}
-                  data-color={p.color}
-                  style={{
-                    width: p.width,
-                    height: height(p),
-                    transform: "translate(" + p.x + "px," + p.y + "px)",
-                  }}
-                >
-                  {item.body.slice(0, 44)}
-                </div>
-              );
             return (
-              <article
+              <CanvasNote
                 key={id}
-                data-card={id}
-                data-color={p.color}
-                data-selected={selected.has(id)}
-                data-group-id={p.group_id || ""}
-                className="ic-note"
-                style={{
-                  width: p.width,
-                  height: height(p),
-                  transform: "translate(" + p.x + "px," + p.y + "px)",
-                }}
-              >
-                <div className="ic-note-tools">
-                  <button
-                    aria-label={t("Select ", "Seleccionar ") + item.body.slice(0, 56)}
-                    aria-pressed={selected.has(id)}
-                    onClick={() => g.choose(id, true)}
-                  >
-                    {selected.has(id) ? <Check /> : <span />}
-                  </button>
-                  <span>{displayed.groups.find((a) => a.id === p.group_id)?.name}</span>
-                  <button
-                    aria-label={t("Edit thought", "Editar pensamiento")}
-                    onClick={() => {
-                      setEditId(id);
-                      open("edit");
-                    }}
-                  >
-                    <PenLine />
-                  </button>
-                  <button
-                    aria-label={
-                      p.expanded
-                        ? t("Collapse thought", "Contraer pensamiento")
-                        : t("Expand thought", "Ampliar pensamiento")
-                    }
-                    onClick={() => change(patch(layout, [id], { expanded: !p.expanded }))}
-                  >
-                    <Expand />
-                  </button>
-                </div>
-                <p className={"ic-body" + (p.expanded ? " scrollable" : "")}>
-                  {item.body}
-                  {item.long ? "…" : ""}
-                </p>
-                <span data-resize="" className="ic-resize" />
-              </article>
+                item={item}
+                p={p}
+                groupName={groupNames.get(p.group_id || "")}
+                selected={selected.has(id)}
+                tiny={view.zoom < 0.34}
+                language={language}
+                choose={g.choose}
+                edit={editNote}
+                expand={expandNote}
+              />
             );
           })}
         </div>

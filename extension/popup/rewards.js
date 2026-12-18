@@ -44,7 +44,7 @@
       clear();
       return;
     }
-    if (busy) return;
+    if (busy || account.online === false || navigator.onLine === false) return;
     const owner = account.userId,
       version = ++request;
     busy = true;
@@ -240,9 +240,11 @@
   });
   window.addEventListener("focus", () => void refresh());
   window.addEventListener("online", () => void refresh());
-  document.addEventListener("change", () =>
-    setTimeout(() => void refresh(), 0),
-  );
+  // A text edit or prompt selection cannot unlock a writing reward.
+  // Reward toggles already refresh in their own save handler.
+  document.getElementById("settings-panel").addEventListener("change", (event) => {
+    if (!settingsBox.contains(event.target)) setTimeout(() => void refresh(), 0);
+  });
   setInterval(() => {
     if (!document.hidden) void refresh();
   }, 15000);

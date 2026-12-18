@@ -152,6 +152,10 @@ module.exports = async ({ page, origin, owner, db, button, logs, sleep, shot, ac
   const cd = await page.context().newCDPSession(page);
   const touch = (type, points) =>
     cd.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+  // Pan the right-hand card into the tablet viewport before touching it.
+  await drag(page.locator(".ic-stage"), -310, 0, { x: 760, y: 32 });
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await sleep(220);
   const tc = await rect(c);
   await touch("touchStart", [[tc.x + 72, tc.y + 75]]);
   await touch("touchMove", [[tc.x + 114, tc.y + 95]]);
@@ -170,6 +174,8 @@ module.exports = async ({ page, origin, owner, db, button, logs, sleep, shot, ac
   await touch("touchEnd", []);
   await sleep(150);
   assert.notEqual(await page.getByTitle("Reset zoom").textContent(), "100%");
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await sleep(220);
   await click("Fit all");
   await c.getByRole("button", { name: "Edit thought" }).click();
   await page.getByLabel("Thought", { exact: true }).fill("The last train home, just before the rain.");
@@ -184,6 +190,10 @@ module.exports = async ({ page, origin, owner, db, button, logs, sleep, shot, ac
   assert((await rect(c)).height > wide.height);
   await c.getByRole("button", { name: "Collapse thought" }).click();
   await saved();
+  await page.locator(".ic-stage").focus();
+  await page.keyboard.press("Enter");
+  await page.getByLabel("Thought", { exact: true }).waitFor();
+  await click("Done");
   await page.locator(".ic-stage").focus();
   const keyStart = await rect(c);
   await page.keyboard.press("ArrowRight");

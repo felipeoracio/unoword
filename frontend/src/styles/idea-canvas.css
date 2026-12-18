@@ -554,3 +554,23 @@
     order: -1;
   }
 }
+
+/* Keep drag effects isolated from stationary cards. */
+.ic-note { contain: layout style; }
+.ic-stage[data-drag] .ic-note[data-selected="true"] { will-change: transform; }
+.ic-body.scrollable:focus-visible { outline: 2px solid var(--studio-link); outline-offset: -2px; }
+@media (pointer: coarse), (max-width: 880px) {
+  .ic-note-tools button { min-height: 36px; min-width: 36px; }
+  .ic-note-tools button svg { width: 17px; height: 17px; }
+  .ic-resize { height: 30px; width: 30px; }
+  .ic-popup :is(input, select, textarea), .idea-canvas select { font-size: 16px; }
+  .uw-thoughts .rich-extras button, .uw-thoughts .rich-toggle,
+  .uw-thoughts :is(.rich-extras, .rich-filter) > summary { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .idea-canvas *, .ic-popup *, .uw-thoughts * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
