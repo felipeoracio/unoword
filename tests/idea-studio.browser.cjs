@@ -56,7 +56,7 @@ const timestamp = () => new Date().toISOString();
     created_at: timestamp(),
     updated_at: timestamp(),
   };
-  const story = !!process.env.IDEA_STORY;
+  const story = !!process.env.IDEA_STORY || !!process.env.IDEA_CLARITY;
   // This entire fixture shares a transaction. Simulate a distinct creation time per request.
   if (story)
     await db.query(
@@ -338,6 +338,22 @@ const timestamp = () => new Date().toISOString();
       );
       message = (type) => popup.evaluate((type) => chrome.runtime.sendMessage({ type }), type);
       assert.equal((await message("START_SESSION")).payload.active, true);
+    }
+    if (process.env.IDEA_CLARITY) {
+      await require("./helpers/idea-clarity-flow.cjs")({
+        page,
+        origin,
+        db,
+        owner,
+        id,
+        project,
+        button,
+        shot,
+        accessibility,
+        logs,
+      });
+      assert.deepEqual(errors, []);
+      return;
     }
     if (process.env.IDEA_MAP) {
       await require("./helpers/idea-map-flow.cjs")({

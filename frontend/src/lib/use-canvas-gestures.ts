@@ -99,7 +99,9 @@ export function useCanvasGestures(session: BoardSession, layout: Layout) {
     setView((v) => zoomAt(v, v.zoom * factor, center));
   }
   function fit(ids = Object.keys(layout.places), includeGroups = true) {
-    const b = bounds(layout, ids, includeGroups ? layout.groups : []);
+    // A just-accepted group may have moved since the last React render.
+    const current = session.state.layout;
+    const b = bounds(current, ids, includeGroups ? current.groups : []);
     if (!b) return setView((v) => ({ ...v, x: 0, y: 0, zoom: 1 }));
     const z = clamp(Math.min((size.w - 68) / b.w, (size.h - 128) / b.h), 0.025, 1);
     setView((v) => ({

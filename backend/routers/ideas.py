@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from lib.supabase_client import user_rest
 from lib.auth import AuthenticatedUser
+from lib.idea_clarity import ClarityRequest, clarity
 from lib.projects import project_rpc
 from lib.request_security import trusted_origin
 from routers.workspace import Owned, owner, private_response, require_workspace_user
@@ -276,3 +277,9 @@ async def save_mind_map(payload: MapSave, user: AuthenticatedUser = Depends(requ
         **args, "p_revision": payload.revision, "p_mutation": data["mutation_id"],
         "p_nodes": data["nodes"], "p_links": data["links"],
     })
+
+
+@router.post("/clarity")
+async def suggest_clarity(payload: ClarityRequest, user: AuthenticatedUser = Depends(require_workspace_user)):
+    owner(payload, user)
+    return await clarity(payload, user)

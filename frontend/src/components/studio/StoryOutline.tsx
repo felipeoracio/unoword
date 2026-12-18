@@ -34,8 +34,8 @@ export default function StoryOutline({
   created,
 }: {
   owner: string;
-  chapters: Chapter[];
-  items: Map<string, Card>;
+  chapters: Pick<Chapter, "name" | "cards">[];
+  items: ReadonlyMap<string, Pick<Card, "id" | "body" | "long">>;
   es: boolean;
   close: () => void;
   created: () => void;

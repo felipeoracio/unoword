@@ -14,6 +14,7 @@ import { apiPost } from "@/lib/api";
 import IdeaStudio from "./IdeaStudio";
 import {
   Network,
+  Sparkles,
   CalendarRange,
   Columns3,
   PenLine,
@@ -131,6 +132,7 @@ export function Popup({ title, close, children }: { title: string; close: () => 
     </dialog>
   );
 }
+const ClarityAssistant = lazy(() => import("./ClarityAssistant"));
 const MindMap = lazy(() => import("./MindMap"));
 const Timeline = lazy(() => import("./Timeline"));
 const Storyboard = lazy(() => import("./Storyboard"));
@@ -195,6 +197,7 @@ function Canvas({
     [name, setName] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  const [clarity, setClarity] = useState(false);
   const [editId, setEditId] = useState("");
   const [draft, setDraft] = useState(""),
     [term, setTerm] = useState("");
@@ -496,6 +499,15 @@ function Canvas({
           {t("Mind Map", "Mapa mental")}
         </button>
         <i />
+        <button
+          className="ic-clarity"
+          disabled={status !== "ready" || !keys.length || !!pending.length}
+          onClick={() => setClarity(true)}
+        >
+          <Sparkles />
+          {t("Clarity Assistant", "Asistente de claridad")}
+        </button>
+        <i />
         {icon(t("Undo layout", "Deshacer"), session.undo, <Undo2 />, disabled || !state.undo)}
         {icon(t("Redo layout", "Rehacer"), session.redo, <Redo2 />, disabled || !state.redo)}
         <i />
@@ -727,6 +739,25 @@ function Canvas({
             )}
           {error && !modal && error}
         </aside>
+      )}
+      {clarity && (
+        <Suspense fallback={<span role="status">…</span>}>
+          <ClarityAssistant
+            session={session}
+            items={items}
+            selected={ids}
+            es={language === "es"}
+            close={() => {
+              setClarity(false);
+              g.field.current?.focus({ preventScroll: true });
+            }}
+            reveal={(ids) => {
+              g.setGroup(undefined);
+              select(ids);
+              g.fit(ids, false);
+            }}
+          />
+        </Suspense>
       )}
       {modal && (
         <Popup title={title[modal]} close={dismiss}>

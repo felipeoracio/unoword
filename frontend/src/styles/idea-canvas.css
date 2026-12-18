@@ -542,3 +542,15 @@
     grid-column: 6;
   }
 }
+
+.ic-tools > button {
+  flex-shrink: 0;
+}
+.idea-canvas .ic-clarity {
+  color: var(--studio-link);
+}
+@media (max-width: 560px) {
+  .ic-tools .ic-clarity {
+    order: -1;
+  }
+}
