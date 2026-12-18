@@ -13,6 +13,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiPost } from "@/lib/api";
 import IdeaStudio from "./IdeaStudio";
 import {
+  Network,
   CalendarRange,
   Columns3,
   PenLine,
@@ -130,13 +131,14 @@ export function Popup({ title, close, children }: { title: string; close: () => 
     </dialog>
   );
 }
+const MindMap = lazy(() => import("./MindMap"));
 const Timeline = lazy(() => import("./Timeline"));
 const Storyboard = lazy(() => import("./Storyboard"));
 export default function IdeaCanvas(props: Props) {
   const [project, setProject] = useState(props.initialProject || null);
   const [board, setBoard] = useState(project || props.owner);
-  const [view, setView] = useState<"story" | "timeline">();
-  const View = view === "timeline" ? Timeline : Storyboard;
+  const [view, setView] = useState<"story" | "timeline" | "map">();
+  const View = view === "map" ? MindMap : view === "timeline" ? Timeline : Storyboard;
   if (view)
     return (
       <Suspense fallback={<p role="status">Idea Studio…</p>}>
@@ -174,7 +176,7 @@ function Canvas({
   switchView,
   switchBoard,
 }: Props & {
-  switchView: (view: "story" | "timeline") => void;
+  switchView: (view: "story" | "timeline" | "map") => void;
   scope: Scope;
   switchBoard: (id: string, project?: string | null) => void;
 }) {
@@ -488,6 +490,10 @@ function Canvas({
         <button onClick={() => switchView("timeline")} disabled={!remote || status !== "ready"}>
           <CalendarRange />
           {t("Timeline", "Cronología")}
+        </button>
+        <button onClick={() => switchView("map")} disabled={!remote || status !== "ready"}>
+          <Network />
+          {t("Mind Map", "Mapa mental")}
         </button>
         <i />
         {icon(t("Undo layout", "Deshacer"), session.undo, <Undo2 />, disabled || !state.undo)}

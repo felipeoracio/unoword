@@ -22,6 +22,7 @@ async function fixture() {
     "20261218010000_idea_canvas",
     "20261219010000_idea_storyboard",
     "20261220010000_idea_timeline",
+    "20261221010000_idea_mind_map",
   ]
     .map((name) =>
       migration(name)

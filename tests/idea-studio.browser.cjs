@@ -18,7 +18,7 @@ const timestamp = () => new Date().toISOString();
       : {}),
     executablePath: process.env.CHROMIUM_EXECUTABLE,
     headless: true,
-    hasTouch: !!process.env.IDEA_CANVAS,
+    hasTouch: !!process.env.IDEA_CANVAS || !!process.env.IDEA_MAP,
     viewport: { width: 1440, height: 1000 },
     serviceWorkers: tracking ? "allow" : "block",
     args: [
@@ -122,6 +122,19 @@ const timestamp = () => new Date().toISOString();
       const canvas = key.endsWith("/canvas"),
         layout = key.endsWith("/canvas/save");
       const storyCall = {
+        "/workspace/ideas/map": ["idea_map", [user, body.project_id, body.board_id]],
+        "/workspace/ideas/map/save": [
+          "save_idea_map",
+          [
+            user,
+            body.project_id,
+            body.board_id,
+            body.revision,
+            body.mutation_id,
+            JSON.stringify(body.nodes),
+            JSON.stringify(body.links),
+          ],
+        ],
         "/workspace/ideas/timeline": ["idea_timeline", [user, body.project_id, body.board_id]],
         "/workspace/ideas/timeline/save": [
           "save_idea_event",
@@ -325,6 +338,25 @@ const timestamp = () => new Date().toISOString();
       );
       message = (type) => popup.evaluate((type) => chrome.runtime.sendMessage({ type }), type);
       assert.equal((await message("START_SESSION")).payload.active, true);
+    }
+    if (process.env.IDEA_MAP) {
+      await require("./helpers/idea-map-flow.cjs")({
+        page,
+        origin,
+        db,
+        owner,
+        id,
+        project,
+        button,
+        shot,
+        accessibility,
+        logs,
+        lose: () => {
+          lost = true;
+        },
+      });
+      assert.deepEqual(errors, []);
+      return;
     }
     if (process.env.IDEA_TIMELINE) {
       await require("./helpers/idea-timeline-flow.cjs")({

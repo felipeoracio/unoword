@@ -5,16 +5,20 @@ export const colors = ["cream", "blue", "sage", "lavender", "rose", "amber", "gr
 export type Point = { x: number; y: number };
 export type View = Point & { zoom: number; snap: boolean; dots: boolean };
 export type Group = Point & { id: string; name: string; w: number; h: number };
+export type Connection = { source: string; target: string; label: string };
+type LinkChange = Connection & { removed?: boolean };
 export type Place = Point & {
+  central?: boolean;
   width: number;
   color: (typeof colors)[number];
   group_id: string | null;
   expanded: boolean;
 };
-export type Layout = { places: Record<string, Place>; groups: Group[] };
+export type Layout = { links?: Connection[]; places: Record<string, Place>; groups: Group[] };
 type Option = { id: string; name: string };
 export type Item = { id: string; body: string; long: boolean; revision: number; place: Place | null };
 type Remote = {
+  links?: Connection[];
   id: string;
   user_id: string;
   name: string;
@@ -28,6 +32,7 @@ type Remote = {
 export type Scope = { expected_user_id: string; board_id: string; project_id: string | null };
 type Change = { id: string } & (Place | { removed: true });
 type Write = Scope & {
+  edges?: LinkChange[];
   mutation_id: string;
   name: string;
   revision: number;
@@ -101,6 +106,7 @@ export function move(l: Layout, ids: string[], dx: number, dy: number, group?: s
     places[id] = { ...p, x, y, group_id: match };
   }
   return {
+    ...l,
     places,
     groups: group
       ? l.groups.map((g) => (g.id === group ? { ...g, x: coordinate(g.x + dx), y: coordinate(g.y + dy) } : g))
@@ -123,12 +129,23 @@ function materialize(remote: Remote, scope: Scope): Layout {
     }
   });
   // Skip occupied slots for unplaced thoughts, even after hand-arranging a group.
-  if (all) {
+  if (all || remote.links) {
     const occupied = [...Object.values(places).map((p) => ({ ...p, w: p.width, h: height(p) })), ...groups];
     let index = 0;
     for (const item of remote.items) {
       if (item.place) continue;
-      let p = defaultPlace(index++);
+      const slot = (index: number) => {
+        const p = defaultPlace(index);
+        return remote.links
+          ? {
+              ...p,
+              x: 64 + Math.round((p.x - 42) * 1.42),
+              y: 54 + Math.round((p.y - 42) * 1.43),
+              central: false,
+            }
+          : p;
+      };
+      let p = slot(index++);
       while (
         occupied.some(
           (a) =>
@@ -138,11 +155,22 @@ function materialize(remote: Remote, scope: Scope): Layout {
             p.y + height(p) + 10 > a.y,
         )
       )
-        p = defaultPlace(index++);
+        p = slot(index++);
       places[item.id] = p;
     }
   }
-  return { places, groups };
+  return { places, groups, links: remote.links };
+}
+const pair = (c: Connection) => c.source + ":" + c.target;
+function linkChanges(from: Connection[], to: Connection[]): LinkChange[] {
+  const before = new Map(from.map((c) => [pair(c), c]));
+  const delta: LinkChange[] = [];
+  for (const c of to) {
+    if (before.get(pair(c))?.label !== c.label) delta.push(c);
+    before.delete(pair(c));
+  }
+  for (const c of before.values()) delta.push({ ...c, removed: true });
+  return delta;
 }
 function changes(from: Layout, to: Layout): Change[] {
   const result: Change[] = [];
@@ -160,12 +188,31 @@ function apply(l: Layout, w: Write) {
     if ("removed" in p) delete places[id];
     else places[id] = p;
   }
-  return { places, groups: w.groups };
+  const links = new Map(l.links?.map((c) => [pair(c), c]));
+  for (const c of w.edges || []) {
+    if (c.removed) links.delete(pair(c));
+    else links.set(pair(c), c);
+  }
+  return { places, groups: w.groups, links: w.edges ? [...links.values()] : undefined };
 }
 export async function writeBoard(w: Write) {
   const result = await apiPut<Pick<Remote, "id" | "user_id" | "revision" | "mutation_id">>(
-    "/workspace/ideas/canvas/save",
-    w,
+    w.edges ? "/workspace/ideas/map/save" : "/workspace/ideas/canvas/save",
+    w.edges
+      ? {
+          expected_user_id: w.expected_user_id,
+          board_id: w.board_id,
+          project_id: w.project_id,
+          revision: w.revision,
+          mutation_id: w.mutation_id,
+          links: w.edges,
+          nodes: w.changes.flatMap((n) =>
+            "removed" in n
+              ? []
+              : [{ id: n.id, x: n.x, y: n.y, width: n.width, expanded: n.expanded, central: !!n.central }],
+          ),
+        }
+      : w,
   );
   if (
     result.user_id !== w.expected_user_id ||
@@ -176,8 +223,7 @@ export async function writeBoard(w: Write) {
     throw Error("unexpected_board_ack");
   return result;
 }
-const syncKey = "uno-canvas-sync";
-const kind = "canvas-pending";
+
 type Local = { key: string; mutation_id: string; writes: Write[] };
 // Each operation is a sparse, idempotent patch. A drag doesn't enter this
 // queue until release. Keep per-tab recovery streams separate on disk.
@@ -199,7 +245,13 @@ export class BoardSession {
   busy = false;
   loading = false;
   again = false;
-  constructor(scope: Scope) {
+  readonly map: boolean;
+  readonly syncKey: string;
+  readonly kind: string;
+  constructor(scope: Scope, map = false) {
+    this.map = map;
+    this.syncKey = map ? "uno-map-sync" : "uno-canvas-sync";
+    this.kind = map ? "map-pending" : "canvas-pending";
     this.scope = scope;
   }
   subscribe = (fn: () => void) => {
@@ -219,7 +271,7 @@ export class BoardSession {
     };
     const external = (e: StorageEvent) => {
       if (
-        (e.key === syncKey &&
+        ((e.key === this.syncKey || (this.map && e.key === "uno-canvas-sync")) &&
           e.newValue?.startsWith(this.scope.expected_user_id + ":" + this.scope.board_id + ":")) ||
         (e.key === "uno-ideas-refresh" && e.newValue?.startsWith(this.scope.expected_user_id + ":"))
       )
@@ -252,11 +304,15 @@ export class BoardSession {
     this.loading = true;
     try {
       const scope = this.scope;
-      const remote = await apiPost<Remote>("/workspace/ideas/canvas", scope);
+      const remote = await apiPost<Remote>(
+        this.map ? "/workspace/ideas/map" : "/workspace/ideas/canvas",
+        scope,
+      );
       if (
         remote.user_id !== scope.expected_user_id ||
         remote.id !== scope.board_id ||
-        !Array.isArray(remote.items)
+        !Array.isArray(remote.items) ||
+        (this.map && !Array.isArray(remote.links))
       )
         throw Error("account_changed");
       if (this.queue.length || remote.revision < (this.state.remote?.revision ?? 0)) {
@@ -276,6 +332,10 @@ export class BoardSession {
         if (ids.length !== Object.keys(previous).length || ids.some((id) => !previous[id])) {
           const reconcile = (snapshot: Layout): Layout => ({
             ...snapshot,
+            // A newly restored thought brings its saved connections back with it.
+            links: snapshot.links
+              ?.filter((c) => layout.places[c.source] && layout.places[c.target])
+              .concat(layout.links?.filter((c) => !previous[c.source] || !previous[c.target]) || []),
             places: Object.fromEntries(ids.map((id) => [id, snapshot.places[id] ?? layout.places[id]])),
           });
           this.past = this.past.map(reconcile);
@@ -283,7 +343,7 @@ export class BoardSession {
         }
       }
       if (first) {
-        const rows = await cachedKind<Local>(scope.expected_user_id, kind).catch(() => {
+        const rows = await cachedKind<Local>(scope.expected_user_id, this.kind).catch(() => {
           this.set({ volatile: true });
           return [];
         });
@@ -298,7 +358,7 @@ export class BoardSession {
           const confirmed = stream.writes.findIndex((w) => w.mutation_id === remote.mutation_id);
           this.queue = stream.writes.slice(confirmed + 1);
           if (!this.queue.length)
-            void cacheDeleteIfMutation(scope.expected_user_id, kind, this.key, stream.mutation_id).catch(
+            void cacheDeleteIfMutation(scope.expected_user_id, this.kind, this.key, stream.mutation_id).catch(
               () => {},
             );
           for (const w of this.queue) layout = apply(layout, w);
@@ -323,7 +383,9 @@ export class BoardSession {
     const { remote, layout: previous, status } = this.state;
     if (!remote || status === "conflict") return;
     const delta = changes(previous, layout);
-    if (!delta.length && JSON.stringify(previous.groups) === JSON.stringify(layout.groups)) return;
+    const edges = this.map ? linkChanges(previous.links || [], layout.links || []) : undefined;
+    if (!edges?.length && !delta.length && JSON.stringify(previous.groups) === JSON.stringify(layout.groups))
+      return;
     // Freeze initial positions on the first layout gesture, never on a read.
     const included = new Set(delta.map((row) => row.id));
     for (const id of this.unplaced)
@@ -340,6 +402,7 @@ export class BoardSession {
       name: remote.name,
       groups: layout.groups,
       changes: delta,
+      edges,
     };
     this.queue.push(w);
     this.set({ layout, status: "saving" });
@@ -364,7 +427,7 @@ export class BoardSession {
     const writes = [...this.queue];
     if (!writes.length) return;
     const data: Local = { key: this.key, mutation_id: writes.at(-1)!.mutation_id, writes };
-    void cachePut(this.scope.expected_user_id, kind, this.key, data).catch(() =>
+    void cachePut(this.scope.expected_user_id, this.kind, this.key, data).catch(() =>
       this.set({ volatile: true }),
     );
   }
@@ -387,11 +450,11 @@ export class BoardSession {
         });
         if (this.queue.length) this.persist();
         else
-          void cacheDeleteIfMutation(w.expected_user_id, kind, this.key, w.mutation_id).catch(() =>
+          void cacheDeleteIfMutation(w.expected_user_id, this.kind, this.key, w.mutation_id).catch(() =>
             this.set({ volatile: true }),
           );
         try {
-          localStorage.setItem(syncKey, w.expected_user_id + ":" + w.board_id + ":" + w.mutation_id);
+          localStorage.setItem(this.syncKey, w.expected_user_id + ":" + w.board_id + ":" + w.mutation_id);
         } catch {
           /* focus refresh */
         }
@@ -411,7 +474,7 @@ export class BoardSession {
   async useServer() {
     if (this.busy) return;
     const w = this.queue.at(-1);
-    if (w) await cacheDeleteIfMutation(w.expected_user_id, kind, this.key, w.mutation_id);
+    if (w) await cacheDeleteIfMutation(w.expected_user_id, this.kind, this.key, w.mutation_id);
     this.queue = [];
     this.past = [];
     this.future = [];

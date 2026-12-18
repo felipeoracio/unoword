@@ -176,3 +176,30 @@ def test_timeline(studio, monkeypatch):
     assert client.post(BASE + "/timeline", headers=ORIGIN, json=scope).status_code == 403
     assert client.put(url, headers=ORIGIN, json=event).status_code == 403
     assert len(calls) == 2
+
+
+def test_mind_map(studio, monkeypatch):
+    client, calls = studio
+    scope = dict(expected_user_id=OWNER, board_id=OWNER, project_id=None)
+    assert client.post(BASE + "/map", headers=ORIGIN, json=scope).status_code == 200
+    assert calls[0][0] == "rpc/workspace_idea_map"
+    url = BASE + "/map/save"
+    node = dict(id=str(uuid4()), x=-76, y=1, width=240, expanded=False, central=True)
+    link = dict(source=node["id"], target=str(uuid4()), label="Reminds me of")
+    save = dict(**scope, revision=0, mutation_id=str(uuid4()), nodes=[node], links=[link])
+    assert client.put(url, headers=ORIGIN, json=save).status_code == 200
+    assert calls[-1][0] == "rpc/workspace_save_idea_map"
+    assert calls[-1][1]["p_links"] == [dict(**link, removed=False)]
+    for patch in [dict(links=[link, link]), dict(nodes=[node, node]), dict(nodes=[{**node,"body":"no"}]),
+                  dict(links=[{**link,"label":"a"*81}]), dict(links=[{**link,"source":link["target"]}])]:
+        assert client.put(url, headers=ORIGIN, json={**save, **patch}).status_code == 422
+    assert client.put(url, headers=ORIGIN, json={**save, "expected_user_id":str(uuid4())}).status_code == 409
+    assert client.put(url, headers={"Origin":"https://untrusted.invalid"}, json=save).status_code == 403
+
+    async def free(_):
+        return None
+
+    monkeypatch.setattr(workspace, "get_entitlement", free)
+    assert client.post(BASE + "/map", headers=ORIGIN, json=scope).status_code == 403
+    assert client.put(url, headers=ORIGIN, json=save).status_code == 403
+    assert len(calls) == 2

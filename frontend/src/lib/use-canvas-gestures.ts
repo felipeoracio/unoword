@@ -30,7 +30,11 @@ function zoomAt(v: View, z: number, anchor: Point, target = anchor) {
 }
 export function useCanvasGestures(session: BoardSession, layout: Layout) {
   const field = useRef<HTMLDivElement>(null);
-  const key = "uno-idea-view:" + session.scope.expected_user_id + ":" + session.scope.board_id;
+  const key =
+    (session.map ? "uno-map-view:" : "uno-idea-view:") +
+    session.scope.expected_user_id +
+    ":" +
+    session.scope.board_id;
   const [view, setView] = useState<View>(() => {
     try {
       const v = JSON.parse(localStorage.getItem(key) || "null");

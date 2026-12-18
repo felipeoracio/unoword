@@ -236,3 +236,43 @@ async def save_event(payload: TimelineEvent, user: AuthenticatedUser = Depends(r
         "p_mutation": str(payload.mutation_id), "p_start": start, "p_end": end,
         "p_approximate": payload.approximate, "p_theme": payload.theme.strip(),
     })
+
+
+class MapNode(CanvasRect):
+    width: int = Field(ge=200, le=560)
+    expanded: bool
+    central: bool
+
+
+class MapLink(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    source: UUID
+    target: UUID
+    label: str = Field(default="", max_length=80)
+    removed: bool = False
+
+
+class MapSave(CanvasScope):
+    revision: int = Field(ge=0)
+    mutation_id: UUID
+    nodes: list[MapNode] = Field(max_length=10000)
+    links: list[MapLink] = Field(max_length=10000)
+
+
+@router.post("/map")
+async def mind_map(payload: CanvasScope, user: AuthenticatedUser = Depends(require_workspace_user)):
+    return await project_rpc("workspace_idea_map", user, canvas_scope(payload, user))
+
+
+@router.put("/map/save")
+async def save_mind_map(payload: MapSave, user: AuthenticatedUser = Depends(require_workspace_user)):
+    args = canvas_scope(payload, user)
+    if (any(link.source == link.target for link in payload.links)
+            or len({(link.source, link.target) for link in payload.links}) != len(payload.links)
+            or len({node.id for node in payload.nodes}) != len(payload.nodes)):
+        raise HTTPException(422, "invalid_idea_map")
+    data = payload.model_dump(mode="json")
+    return await project_rpc("workspace_save_idea_map", user, {
+        **args, "p_revision": payload.revision, "p_mutation": data["mutation_id"],
+        "p_nodes": data["nodes"], "p_links": data["links"],
+    })
