@@ -3,17 +3,19 @@ import { ArrowUpRight, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useThoughtReconnect } from "@/lib/idea-studio";
 import { recoveryPath } from "@/lib/domain-recovery";
+import ManuscriptIdeas from "./ManuscriptIdeas";
 import IdeaStudio from "./IdeaStudio";
 import { StudioButton } from "./StudioPrimitives";
 
 const Canvas=lazy(()=>import("./IdeaCanvas"));
 type Props = {
+  documentId?: string;
   owner: string;
   language: string;
   beforeNavigate?: () => Promise<boolean>;
   bookmark?: () => (() => void) | undefined;
 };
-export default function IdeaDrawer({ owner, language, beforeNavigate, bookmark }: Props) {
+export default function IdeaDrawer({ owner, language, beforeNavigate, bookmark, documentId }: Props) {
   useThoughtReconnect(owner);
   const navigate = useNavigate();
   const [canvas,setCanvas]=useState(false);
@@ -117,6 +119,7 @@ export default function IdeaDrawer({ owner, language, beforeNavigate, bookmark }
             <X size={19} />
           </StudioButton>
         </header>
+        {beforeNavigate && <ManuscriptIdeas key={documentId} owner={owner} documentId={documentId} es={es}/>}
         <IdeaStudio
           owner={owner}
           language={language}

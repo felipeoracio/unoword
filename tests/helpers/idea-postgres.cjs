@@ -17,7 +17,7 @@ async function fixture() {
   await db.connect();
   const projects = migration("20261109010000_multi_project_workspace");
   const entitlement = migration("20261104020000_substack_pro_integration");
-  const sql = ["20261217010000_idea_studio", "20261218010000_idea_canvas"]
+  const sql = ["20261217010000_idea_studio", "20261218010000_idea_canvas", "20261219010000_idea_storyboard"]
     .map((name) =>
       migration(name)
         .replace(/^begin;$/m, "")
@@ -42,6 +42,13 @@ async function fixture() {
       ('${project}','${owner}','Memoir',gen_random_uuid()), ('${second}','${owner}','Essays',gen_random_uuid()),
       ('${foreign}','${other}','Private',gen_random_uuid());
       grant select on writing_projects to authenticated;
+      ${migration("20261023010000_writing_workspace").match(/create table if not exists public.writing_folders [\s\S]*?create index if not exists writing_documents_owner_updated[^;]+;/)[0]}
+      alter table writing_documents add column completion_status text default 'draft',
+       add column ai_context_all_projects boolean default false, add column ai_context_project_ids uuid[];
+      ${migration("20261125194447_nonretryable_workspace_conflicts").match(/CREATE OR REPLACE FUNCTION public.workspace_save_document[\s\S]*?\$function\$;/)[0]}
+      alter table writing_documents enable row level security;
+      create policy own_documents on writing_documents using(user_id=auth.uid());
+      grant select,insert,update on writing_documents to authenticated;
       ${sql}
       set local role authenticated;
       set local test.uid = '${owner}';`);

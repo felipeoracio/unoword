@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useEffect,
   useMemo,
   useRef,
@@ -11,6 +13,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiPost } from "@/lib/api";
 import IdeaStudio from "./IdeaStudio";
 import {
+  Columns3,
   PenLine,
   ArrowLeft,
   Check,
@@ -57,7 +60,7 @@ type Props = {
   list?: (project: string | null) => void;
 };
 type Modal = "edit" | "capture" | "group" | "rename" | "board" | "browse" | "arrange" | "view" | "copy";
-function EditCard({
+export function EditCard({
   id,
   owner,
   language,
@@ -92,7 +95,7 @@ function EditCard({
     );
   return <IdeaStudio owner={owner} language={language} editItem={query.data} finish={close} />;
 }
-function Popup({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
+export function Popup({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     dialog.current?.showModal();
@@ -126,11 +129,29 @@ function Popup({ title, close, children }: { title: string; close: () => void; c
     </dialog>
   );
 }
+const Storyboard = lazy(() => import("./Storyboard"));
 export default function IdeaCanvas(props: Props) {
   const [project, setProject] = useState(props.initialProject || null);
   const [board, setBoard] = useState(project || props.owner);
+  const [story, setStory] = useState(false);
+  if (story)
+    return (
+      <Suspense fallback={<p role="status">Idea Studio…</p>}>
+        <Storyboard
+          key={project + ":" + board}
+          scope={{ expected_user_id: props.owner, board_id: board, project_id: project }}
+          language={props.language}
+          back={() => setStory(false)}
+          change={(id, p) => {
+            setProject(p);
+            setBoard(id);
+          }}
+        />
+      </Suspense>
+    );
   return (
     <Canvas
+      story={() => setStory(true)}
       key={project + ":" + board}
       {...props}
       scope={{ expected_user_id: props.owner, board_id: board, project_id: project }}
@@ -147,8 +168,9 @@ function Canvas({
   scope,
   close,
   list,
+  story,
   switchBoard,
-}: Props & { scope: Scope; switchBoard: (id: string, project?: string | null) => void }) {
+}: Props & { story: () => void; scope: Scope; switchBoard: (id: string, project?: string | null) => void }) {
   const t = (en: string, es: string) => (language === "es" ? es : en);
   const board = scope.board_id,
     project = scope.project_id,
@@ -452,6 +474,11 @@ function Canvas({
         </button>
       </div>
       <div className="ic-tools">
+        <button onClick={story} disabled={!remote || status !== "ready"}>
+          <Columns3 />
+          {t("Storyboard", "Guion gráfico")}
+        </button>
+        <i />
         {icon(t("Undo layout", "Deshacer"), session.undo, <Undo2 />, disabled || !state.undo)}
         {icon(t("Redo layout", "Rehacer"), session.redo, <Redo2 />, disabled || !state.redo)}
         <i />

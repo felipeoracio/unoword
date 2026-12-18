@@ -21,12 +21,13 @@ type Props = {
   focusMode?: boolean;
   theme?: StudioTheme;
   language?: StudioLanguage;
+  ideaDocumentId?: string;
   ideaBookmark?: () => (() => void) | undefined;
   beforeNavigate?: () => Promise<boolean>;
 };
 
 /** Presentation-only shell. Existing screens retain their auth, saving and timers. */
-export default function AppShell({ user, children, canvas, editor = false, focusMode = false, theme: suppliedTheme, language: suppliedLanguage, beforeNavigate, ideaBookmark }: Props) {
+export default function AppShell({ user, children, canvas, editor = false, focusMode = false, theme: suppliedTheme, language: suppliedLanguage, beforeNavigate, ideaBookmark, ideaDocumentId }: Props) {
   const location = useLocation(), navigate = useNavigate(), preferences = useStudioPreferences();
   const theme = suppliedTheme || preferences.theme, language = suppliedLanguage || preferences.language;
   const es = language === "es", t = (en: string, spanish: string) => es ? spanish : en;
@@ -213,7 +214,7 @@ export default function AppShell({ user, children, canvas, editor = false, focus
       <div ref={content} id={contentId} className="uw-studio-content" tabIndex={-1}
         onBeforeInputCapture={editor ? undefined : () => pageMotion.current?.cancel()}>{children}</div>
     </div>
-    {paid && <IdeaDrawer key={user.id} owner={user.id} language={language} beforeNavigate={beforeNavigate} bookmark={ideaBookmark} />}
+    {paid && <IdeaDrawer key={user.id} owner={user.id} language={language} beforeNavigate={beforeNavigate} bookmark={ideaBookmark} documentId={ideaDocumentId} />}
     <dialog ref={dialog} className="uw-studio-drawer" aria-labelledby={titleId}
       onKeyDown={event => {
         if (event.key === "Escape") event.stopPropagation();

@@ -120,3 +120,32 @@ def test_only_owner_loads_full_card(studio, monkeypatch):
     assert client.post(endpoint,headers=ORIGIN,json={"expected_user_id":str(uuid4())}).status_code == 409
     data=client.post(endpoint,headers=ORIGIN,json={"expected_user_id":OWNER}).json()
     assert data["project_ids"]==[link] and len(data["body"])==2000
+
+
+def test_storyboard(studio, monkeypatch):
+    client, calls = studio
+    scope = dict(expected_user_id=OWNER, board_id=OWNER, project_id=None)
+    assert client.post(BASE + "/storyboard", headers=ORIGIN, json=scope).status_code == 200
+    idea, doc = str(uuid4()), str(uuid4())
+    column = dict(id=str(uuid4()), name="Leaving", collapsed=False, document_id=doc, cards=[idea])
+    save = dict(**scope, columns=[column], mutation_id=str(uuid4()), revision=0)
+    url = BASE + "/storyboard/save"
+    assert client.put(url, headers=ORIGIN, json=save).status_code == 200
+    assert calls[-1][1]["p_columns"] == [column]
+    for cols in ([], [column, column], [{**column, "cards": [idea, idea]}], [{**column, "name": " "}]):
+        assert client.put(url, headers=ORIGIN, json={**save, "columns": cols}).status_code == 422
+    mark = dict(expected_user_id=OWNER, idea_id=idea, documents=[doc], revision=0, mutation_id=str(uuid4()), pinned=True)
+    assert client.put(BASE + "/storyboard/mark", headers=ORIGIN, json=mark).status_code == 200
+    assert calls[-1][1]["p_documents"] == [doc]
+    panel = dict(expected_user_id=OWNER, document_id=doc)
+    assert client.post(BASE + "/manuscript", headers=ORIGIN, json=panel).status_code == 200
+    assert client.put(url, headers=ORIGIN, json={**save, "expected_user_id":str(uuid4())}).status_code == 409
+    assert client.put(url, headers={"Origin":"https://untrusted.invalid"}, json=save).status_code == 403
+
+    async def free(_):
+        return None
+
+    monkeypatch.setattr(workspace, "get_entitlement", free)
+    assert client.post(BASE + "/manuscript", headers=ORIGIN, json=panel).status_code == 403
+    assert client.put(url, headers=ORIGIN, json=save).status_code == 403
+    assert len(calls) == 4

@@ -134,3 +134,67 @@ async def read_thought(idea_id: UUID, payload: Owned,
     row = rows[0]
     row["project_ids"] = [link["project_id"] for link in row.pop("writing_idea_projects")]
     return row
+
+
+class StoryColumn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: UUID
+    name: str = Field(min_length=1, max_length=100)
+    collapsed: bool
+    document_id: UUID | None
+    cards: list[UUID] = Field(max_length=10000)
+
+
+class StorySave(CanvasScope):
+    revision: int = Field(ge=0)
+    mutation_id: UUID
+    columns: list[StoryColumn] = Field(min_length=1, max_length=150)
+
+
+class MarkSave(Owned):
+    idea_id: UUID
+    revision: int = Field(ge=0)
+    mutation_id: UUID
+    pinned: bool
+    documents: list[UUID] = Field(max_length=200)
+
+
+class ManuscriptScope(Owned):
+    document_id: UUID | None
+
+
+@router.post("/storyboard")
+async def storyboard(payload: CanvasScope, user: AuthenticatedUser = Depends(require_workspace_user)):
+    return await project_rpc("workspace_storyboard", user, canvas_scope(payload, user))
+
+
+@router.put("/storyboard/save")
+async def save_storyboard(payload: StorySave, user: AuthenticatedUser = Depends(require_workspace_user)):
+    args = canvas_scope(payload, user)
+    ids = [card for column in payload.columns for card in column.cards]
+    if (len(ids) != len(set(ids)) or len(ids) > 10000
+            or len({column.id for column in payload.columns}) != len(payload.columns)
+            or any(not column.name.strip() for column in payload.columns)):
+        raise HTTPException(422, "invalid_storyboard")
+    return await project_rpc("workspace_save_storyboard", user, {
+        **args, "p_revision": payload.revision, "p_mutation": str(payload.mutation_id),
+        "p_columns": payload.model_dump(mode="json")["columns"],
+    })
+
+
+@router.put("/storyboard/mark")
+async def mark_idea(payload: MarkSave, user: AuthenticatedUser = Depends(require_workspace_user)):
+    owner(payload, user)
+    return await project_rpc("workspace_mark_idea", user, {
+        "p_owner": user.id, "p_idea": str(payload.idea_id), "p_revision": payload.revision,
+        "p_mutation": str(payload.mutation_id), "p_pinned": payload.pinned,
+        "p_documents": [str(doc) for doc in payload.documents],
+    })
+
+
+@router.post("/manuscript")
+async def manuscript_ideas(payload: ManuscriptScope, user: AuthenticatedUser = Depends(require_workspace_user)):
+    owner(payload, user)
+    return await project_rpc("workspace_manuscript_ideas", user, {
+        "p_owner": user.id, "p_document": str(payload.document_id) if payload.document_id else None,
+    })

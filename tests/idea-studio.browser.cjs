@@ -13,6 +13,9 @@ const timestamp = () => new Date().toISOString();
   const ext = path.resolve(__dirname, "../extension"),
     tracking = !!process.env.IDEA_EXTENSION;
   const ctx = await chromium.launchPersistentContext("", {
+    ...(process.env.IDEA_VIDEO
+      ? { recordVideo: { dir: process.env.IDEA_VIDEO, size: { width: 1440, height: 1000 } } }
+      : {}),
     executablePath: process.env.CHROMIUM_EXECUTABLE,
     headless: true,
     hasTouch: !!process.env.IDEA_CANVAS,
@@ -53,6 +56,33 @@ const timestamp = () => new Date().toISOString();
     created_at: timestamp(),
     updated_at: timestamp(),
   };
+  const story = !!process.env.IDEA_STORY;
+  // This entire fixture shares a transaction. Simulate a distinct creation time per request.
+  if (story)
+    await db.query(
+      "reset role;alter table writing_ideas alter column created_at set default clock_timestamp();set local role authenticated",
+    );
+  const docSave = async (id, body) =>
+    (
+      await db.query("select workspace_save_document($1,$2,$3,$4) saved", [
+        id,
+        body.revision,
+        body.mutation_id,
+        {
+          status: "active",
+          favorite: false,
+          ai_allowed: false,
+          ...body,
+          plain_text:
+            body.plain_text ??
+            body.content.content.map((n) => n.content?.map((t) => t.text ?? "\n").join("") || "").join("\n"),
+        },
+      ])
+    ).rows[0].saved;
+  await docSave(id, { ...doc, revision: 0 });
+  const secondDoc = crypto.randomUUID();
+  if (story)
+    await docSave(secondDoc, { ...doc, revision: 0, title: "On the road", mutation_id: crypto.randomUUID() });
   const projects = require("./helpers/project-fixture.cjs").projectsFixture(
     () => user,
     () => [doc],
@@ -91,38 +121,67 @@ const timestamp = () => new Date().toISOString();
       }
       const canvas = key.endsWith("/canvas"),
         layout = key.endsWith("/canvas/save");
-      const search = key.endsWith("/search") || canvas;
-      const input = canvas
-        ? [user, body.project_id, body.board_id]
-        : layout
-          ? [
-              user,
-              body.project_id,
-              body.board_id,
-              body.revision,
-              body.mutation_id,
-              body.name,
-              JSON.stringify(body.groups),
-              JSON.stringify(body.changes),
-            ]
-          : search
-            ? [user, body.search, body.archived, body.inbox, body.project_id, body.before, body.before_id]
-            : [
+      const storyCall = {
+        "/workspace/ideas/storyboard": ["storyboard", [user, body.project_id, body.board_id]],
+        "/workspace/ideas/storyboard/save": [
+          "save_storyboard",
+          [
+            user,
+            body.project_id,
+            body.board_id,
+            body.revision,
+            body.mutation_id,
+            JSON.stringify(body.columns),
+          ],
+        ],
+        "/workspace/ideas/storyboard/mark": [
+          "mark_idea",
+          [user, body.idea_id, body.revision, body.mutation_id, body.pinned, body.documents],
+        ],
+        "/workspace/ideas/manuscript": ["manuscript_ideas", [user, body.document_id]],
+      }[key];
+      const search = key.endsWith("/search") || canvas || (storyCall && method === "POST");
+      const input = storyCall
+        ? storyCall[1]
+        : canvas
+          ? [user, body.project_id, body.board_id]
+          : layout
+            ? [
                 user,
-                key.split("/").pop(),
+                body.project_id,
+                body.board_id,
                 body.revision,
                 body.mutation_id,
-                body.body,
-                body.archived,
-                body.project_ids,
-              ];
+                body.name,
+                JSON.stringify(body.groups),
+                JSON.stringify(body.changes),
+              ]
+            : search
+              ? [user, body.search, body.archived, body.inbox, body.project_id, body.before, body.before_id]
+              : [
+                  user,
+                  key.split("/").pop(),
+                  body.revision,
+                  body.mutation_id,
+                  body.body,
+                  body.archived,
+                  body.project_ids,
+                ];
       const run = chain.then(async () => {
         await db.query("savepoint http");
         try {
           await db.query("select set_config('test.uid',$1,true)", [input[0]]);
           const res = await db.query(
             "select workspace_" +
-              (canvas ? "idea_canvas" : layout ? "save_canvas" : search ? "find_ideas" : "save_idea") +
+              (storyCall
+                ? storyCall[0]
+                : canvas
+                  ? "idea_canvas"
+                  : layout
+                    ? "save_canvas"
+                    : search
+                      ? "find_ideas"
+                      : "save_idea") +
               "(" +
               input.map((_, i) => "$" + (i + 1)).join(",") +
               ") as value",
@@ -149,7 +208,15 @@ const timestamp = () => new Date().toISOString();
       }
       if (search) loads++;
     } else if (key.startsWith("/workspace/projects")) value = projects(key, method, body).value;
-    else if (key === "/workspace/documents") value = [doc];
+    else if (story && key === "/workspace/documents")
+      value = (await db.query("select * from writing_documents where user_id=$1", [user])).rows;
+    else if (story && key.startsWith("/workspace/documents/")) {
+      const resource = key.split("/").pop();
+      value =
+        method === "PUT"
+          ? await docSave(resource, body)
+          : (await db.query("select * from writing_documents where id=$1", [resource])).rows[0];
+    } else if (key === "/workspace/documents") value = [doc];
     else if (key === "/workspace/documents/" + id) {
       if (method === "PUT") Object.assign(doc, body, { revision: doc.revision + 1, updated_at: timestamp() });
       value = doc;
@@ -244,6 +311,26 @@ const timestamp = () => new Date().toISOString();
       );
       message = (type) => popup.evaluate((type) => chrome.runtime.sendMessage({ type }), type);
       assert.equal((await message("START_SESSION")).payload.active, true);
+    }
+    if (story) {
+      await require("./helpers/idea-storyboard-flow.cjs")({
+        page,
+        origin,
+        project,
+        db,
+        id,
+        secondDoc,
+        button,
+        logs,
+        sleep,
+        shot,
+        accessibility,
+        lose: () => {
+          lost = true;
+        },
+      });
+      assert.deepEqual(errors, []);
+      return;
     }
     if (process.env.IDEA_CANVAS) {
       await require("./helpers/idea-canvas-flow.cjs")({

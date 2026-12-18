@@ -1950,7 +1950,7 @@ export default function WritingEditor() {
   }
 
   return (
-    <AppShell user={ws.user} editor ideaBookmark={ideaBookmark} focusMode={focus} beforeNavigate={ws.flushWrites}
+    <AppShell user={ws.user} editor ideaDocumentId={activeDocument?.id} ideaBookmark={ideaBookmark} focusMode={focus} beforeNavigate={ws.flushWrites}
       theme={theme === "dark" ? "dark" : "light"} language={language === "es" ? "es" : "en"}>
     <main
       ref={focusRoot}
