@@ -349,6 +349,7 @@ export default function Home() {
                 {label}
               </a>
             ))}
+            <Link to="/blog">Blog</Link>
           </nav>
           <div className="lp-header-actions">
             <Link className="lp-sign-in" to="/account?mode=signin">
@@ -395,6 +396,7 @@ export default function Home() {
               {label}
             </a>
           ))}
+          <Link to="/blog" onClick={closeMenu}>Blog</Link>
           <Link to="/account?mode=signin">Sign In</Link>
           <StudioLink
             to={FREE_START}
@@ -418,8 +420,8 @@ export default function Home() {
               </p>
               <p className="lp-hero-description" data-motion-hero="1">
                 Meet UnoWord, your personal writing companion. Build a writing
-                habit, track your progress, and discover meaningful ideas with
-                thoughtful AI guidance that keeps your voice at the center.
+                habit, track your word count and daily goals, and discover writing
+                prompts with thoughtful AI guidance that keeps your voice at the center.
               </p>
               <div className="lp-hero-buttons" data-motion-hero="2">
                 <StudioLink
@@ -813,6 +815,7 @@ export default function Home() {
           <nav aria-label="Footer navigation">
             <a href="#features">Features</a>
             <a href="#pricing">Pricing</a>
+            <Link to="/blog">Blog</Link>
             <Link to="/account?mode=signin">Sign In</Link>
             <Link to="/privacy">Privacy Policy</Link>
             <Link to="/terms">Terms of Service</Link>

@@ -25,8 +25,9 @@ const app = (
 // Email confirmation has different content from the public prerendered home.
 const confirmation = emailConfirmationRequest();
 if (
-  window.location.pathname === "/" &&
+  (window.location.pathname === "/" || window.location.pathname === "/blog" || window.location.pathname.startsWith("/blog/")) &&
   root.dataset.prerendered === "true" &&
+  root.dataset.prerenderedPath === (window.location.pathname.replace(/\/+$/, "") || "/") &&
   !confirmation.code &&
   !confirmation.invalid
 )

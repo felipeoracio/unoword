@@ -29,7 +29,7 @@ export default defineConfig(async () => {
     },
     plugins: [
       { name: "unoword-public-meta", transformIndexHtml(html: string) {
-        return html.replaceAll("__UNOWORD_SITE_URL__", siteUrl).replaceAll("__UNOWORD_ROBOTS__", process.env.VERCEL_ENV === "preview" ? "noindex, nofollow" : "index, follow");
+        return html.replaceAll("__UNOWORD_SITE_URL__", siteUrl).replaceAll("__UNOWORD_ROBOTS__", process.env.VERCEL_ENV === "preview" ? "noindex, nofollow" : "index, follow").replaceAll("__UNOWORD_DEPLOYMENT_POLICY__", process.env.VERCEL_ENV === "preview" ? "preview" : "production");
       } },
       react(),
       tailwindcss(),

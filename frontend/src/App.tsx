@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { emailConfirmationRequest } from "@/lib/email-link";
 import Home from "@/pages/Home";
+import Blog from "@/pages/Blog";
 import PageMetadata from "@/components/PageMetadata";
 
 const Account = lazy(() => import("@/pages/Account"));
@@ -48,6 +49,8 @@ export default function App() {
           <Routes>
             {MotionPreview && <Route path="/motion-preview" element={<MotionPreview />} />}
             <Route path="/" element={<Home />} />
+            <Route path="/blog" element={<Blog />} />
+            <Route path="/blog/:slug" element={<Blog />} />
             <Route path="/lifetime/*" element={<Navigate to="/#pricing" replace />} />
             <Route path="/account" element={<Account />} />
             <Route path="/settings" element={<Account />} />
