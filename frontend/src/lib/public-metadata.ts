@@ -56,7 +56,7 @@ export function structuredData(pathname: string, site: string) {
   if (post) return {
     "@context": "https://schema.org", "@type": "BlogPosting", headline: post.title,
     description: post.description, datePublished: post.datePublished, dateModified: post.dateModified ?? post.datePublished,
-    author: { "@type": "Person", name: post.author }, publisher: { "@type": "Organization", name: "UnoWord", url: site },
+    author: { "@type": post.authorType, name: post.author }, publisher: { "@type": "Organization", name: "UnoWord", url: site },
     mainEntityOfPage: url,
   };
   return null;

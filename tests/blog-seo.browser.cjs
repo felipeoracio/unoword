@@ -27,7 +27,16 @@ const server = http.createServer((req, res) => {
     const staticPage = await plain.newPage();
     await staticPage.goto(origin + "/blog");
     await staticPage.getByRole("heading", { level: 1, name: "Build a writing habit, one word at a time." }).waitFor();
-    assert.equal(await staticPage.getByRole("link", { name: /Read .* on Substack/ }).count(), 2);
+    assert.equal(await staticPage.getByRole("link", { name: /^Read (How to Build|What to Write)/ }).count(), 2);
+    for (const [slug, heading, phrase] of [
+      ["build-writing-habits-paradigm-shift", "How to Build a Writing Habit Through Paradigm Shifting", "25-100 words a day"],
+      ["what-to-write-when-you-have-nothing-to-say", "What to Write When You Have Nothing to Say", "Act as my personal writing coach"],
+    ]) {
+      await staticPage.goto(origin + "/blog/" + slug);
+      await staticPage.getByRole("heading", { level: 1, name: heading }).waitFor();
+      assert.ok((await staticPage.locator("article").innerText()).includes(phrase));
+      assert.equal(await staticPage.locator("link[rel=canonical]").getAttribute("href"), "https://unoword.app/blog/" + slug);
+    }
     await staticPage.goto(origin + "/editor");
     assert.equal(await staticPage.locator("meta[name=robots]").getAttribute("content"), "noindex, nofollow");
     await plain.close();
@@ -44,6 +53,18 @@ const server = http.createServer((req, res) => {
     await page.getByRole("heading", { level: 1, name: "Build a writing habit, one word at a time." }).waitFor();
     await page.setViewportSize({ width: 375, height: 812 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await page.getByRole("link", { name: "Read What to Write When You Have Nothing to Say", exact: true }).click();
+    await page.getByRole("heading", { level: 1, name: "What to Write When You Have Nothing to Say" }).waitFor();
+    await page.waitForFunction(() => document.title === "What to Write When You Have Nothing to Say | UnoWord Blog");
+    assert.equal(await page.locator("meta[property='og:type']").getAttribute("content"), "article");
+    assert.equal(await page.locator("link[rel=canonical]").getAttribute("href"), "https://unoword.app/blog/what-to-write-when-you-have-nothing-to-say");
+    assert.equal(await page.locator("pre code").count(), 1);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await page.reload();
+    await page.getByRole("heading", { level: 1, name: "What to Write When You Have Nothing to Say" }).waitFor();
+    await page.getByRole("link", { name: "How to Build a Writing Habit Through Paradigm Shifting", exact: true }).click();
+    await page.getByRole("heading", { level: 1, name: "How to Build a Writing Habit Through Paradigm Shifting" }).waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await page.getByRole("link", { name: "Terms of Service", exact: true }).click();
     await page.getByRole("heading", { level: 1, name: "Terms of service" }).waitFor();
     assert.equal(await page.locator("meta[name=robots]").getAttribute("content"), "noindex, nofollow");
@@ -52,6 +73,6 @@ const server = http.createServer((req, res) => {
     assert.equal(await page.locator("meta[name=robots]").getAttribute("content"), "index, follow");
     assert.equal(await page.locator("script[type='application/ld+json']").count(), 1);
     assert.deepEqual(errors, []);
-    console.log("Blog HTML, resource links, private shell, responsive layout, and metadata navigation verified.");
+    console.log("Blog HTML, both native articles, private shell, responsive article layout, and metadata navigation verified.");
   } finally { await browser.close(); server.close(); }
 })().catch(error => { console.error(error); server.close(); process.exitCode = 1; });

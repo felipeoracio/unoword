@@ -22,20 +22,19 @@ volume, ranking difficulty, and expected traffic are not verified.
 | Restart a draft | how to overcome writer's block, how to write consistently | Original blog articles with distinct reader intent |
 | Keep one's own writing voice | how to use AI for writing ideas without losing your voice | Original guidance-first article |
 
-Start with the product homepage and the blog directory. The directory links to
-two existing UnoWord newsletter articles whose titles and URLs were verified.
-Do not duplicate those articles without an intentional editorial decision.
-If republishing identical prose, decide which version should be discoverable
-and use a canonical URL on the duplicate where supported.
+Start with the product homepage and the blog directory. The directory now contains two complete native republications of approved UnoWord newsletter articles. The original wording, dates, headings, lists and verified clean source references are preserved; email chrome, recipient tracking tokens, duplicate layout pull quotes and historical GIFs are excluded. The native pages have self-referencing canonical URLs. The original Substack versions were not modified; search engines may choose between duplicates, and the owner can decide whether to adjust canonical settings on those versions separately.
 
 ## Publishing an original article on the native blog
 
 1. Write and review the original article. Keep unpublished drafts outside
-   `frontend/src/lib/blog-content.ts`; the file is bundled publicly.
-2. Add the approved post to `BLOG_POSTS` in that file. Fields: stable lowercase
-   hyphenated slug, title, unique plain-text description, category, actual
-   author name, actual publication date in YYYY-MM-DD format, optional modified
-   date, and sections containing headings and plain-text paragraph arrays.
+   `frontend/src/lib/blog-posts.ts`; this file is bundled publicly.
+2. Add the approved post to `PUBLISHED_POSTS` in
+   `frontend/src/lib/blog-posts.ts`. Fields: stable lowercase hyphenated slug,
+   title, unique plain-text description, category, actual author name and
+   author type, original publication date in YYYY-MM-DD format, optional
+   modified date and source URL, and structured blocks (paragraphs, semantic
+   headings, lists, or a preformatted writing prompt). Inline text supports
+   emphasis and verified clean public HTTPS links without raw HTML.
    Use the author's real approved name; do not invent attribution or dates.
 3. Build with `cd frontend && npm run build` (or the repository's usual Yarn
    build). The post appears automatically in the listing, at `/blog/<slug>`,

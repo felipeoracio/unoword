@@ -12,8 +12,9 @@ test('public blog is crawlable without JavaScript and linked from home', () => {
   assert.match(blog, /href="https:\/\/unoword\.app\/blog"/);
   assert.match(blog, /"@type":"Blog"/);
   assert.equal((blog.match(/type="application\/ld\+json"/g) || []).length, 1);
-  assert.match(blog, /href="https:\/\/unoword\.substack\.com\/p\/build-writing-habits-paradigm-shift"/);
-  assert.match(blog, /href="https:\/\/unoword\.substack\.com\/p\/what-to-write-when-you-have-nothing-to-say"/);
+  assert.match(blog, /href="\/blog\/build-writing-habits-paradigm-shift"/);
+  assert.match(blog, /href="\/blog\/what-to-write-when-you-have-nothing-to-say"/);
+  assert.ok(!blog.includes("unoword.substack.com/p/"));
   assert.ok(!blog.includes('"@type":"SoftwareApplication"'));
   assert.match(read('sitemap.xml'), /<loc>https:\/\/unoword\.app\/blog<\/loc>/);
 });
@@ -28,4 +29,39 @@ test('private SPA shell and non-public pages are not indexable', () => {
   const rewrites = JSON.parse(fs.readFileSync('vercel.json', 'utf8')).services.frontend.rewrites;
   assert.ok(rewrites.some(r => r.source === '/blog/:slug' && r.destination === '/blog/:slug/index.html'));
   assert.deepEqual(rewrites.at(-1), { source: '/(.*)', destination: '/app-shell.html' });
+});
+
+
+test("both original articles are complete native pages with separate metadata and no private email links", () => {
+  const expected = [
+    ["build-writing-habits-paradigm-shift", "How to Build a Writing Habit Through Paradigm Shifting", "2026-12-08", "It was years back right before I started my walk across America.", "Tracking your progress will help you see improvement throughout your writing journey."],
+    ["what-to-write-when-you-have-nothing-to-say", "What to Write When You Have Nothing to Say", "2026-11-16", "As I sit here in my bed thinking", "Build a writing habit. Subscribe for practical tips and the free UnoWord Chrome extension."],
+  ];
+  for (const [slug, title, date, first, last] of expected) {
+    const html = read("blog/" + slug + "/index.html");
+    const url = "https://unoword.app/blog/" + slug;
+    const metadata = JSON.parse(html.match(/<script id="public-structured-data" type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    assert.equal(metadata["@type"], "BlogPosting");
+    assert.equal(metadata.headline, title);
+    assert.equal(metadata.datePublished, date);
+    assert.equal(metadata.mainEntityOfPage, url);
+    assert.equal(metadata.author.name, "UnoWord");
+    assert.equal(metadata.author["@type"], "Organization");
+    assert.ok(html.includes('href="' + url + '"'));
+    assert.ok(html.includes('content="' + url + '"'));
+    assert.ok(html.includes('<h1>' + title + '</h1>'));
+    assert.ok(html.includes(first) && html.includes(last));
+    assert.match(html, /<ul>/);
+    assert.ok(!/link\.sbstck\.com|unsubscribe|View this post on the web|548 Market Street|utm_source|r=9euode/i.test(html));
+    assert.ok(read('sitemap.xml').includes('<loc>' + url + '</loc>'));
+  }
+  const habit = read("blog/build-writing-habits-paradigm-shift/index.html");
+  assert.match(habit, /<h2>How can you start with Paradigm Shifting<\/h2>/);
+  assert.match(habit, /<h3>Hard Way<\/h3>/);
+  assert.ok(habit.includes("25-100 words a day"));
+  const prompts = read("blog/what-to-write-when-you-have-nothing-to-say/index.html");
+  assert.match(prompts, /<pre><code>Act as my personal writing coach/);
+  assert.match(prompts, /<h3>Personalized Prompts<\/h3>/);
+  for (const href of ["https://felipeoracio.substack.com/p/stepping-into-the-unknown", "https://leximerritt.substack.com/p/20-questions-for-self-discovery-a", "https://jeysjournals.substack.com/p/50-writing-prompts-for-people-who", "https://substack.com/@overteawithmadi/note/c-376329017"])
+    assert.ok(prompts.includes('href="' + href + '"'));
 });

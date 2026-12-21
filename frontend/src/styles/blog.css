@@ -23,3 +23,22 @@
   .uw-blog-nav { flex-wrap: wrap; justify-content: center; }
   .uw-blog .lp-header-cta { font-size: 11px; padding-inline: 12px; }
 }
+
+/* Article text stays easy to read and select, including the original coaching prompt. */
+.uw-blog-card h3 a { color: inherit; }
+.uw-blog-card h3 a:hover { color: var(--studio-link); text-decoration: underline; text-underline-offset: 4px; }
+.uw-blog-card-date { font-size: 13px; color: var(--studio-muted); }
+.uw-blog-body { color: var(--studio-text); font-size: clamp(17px, 2vw, 19px); line-height: 1.8; overflow-wrap: anywhere; }
+.uw-blog-body p, .uw-blog-body ul, .uw-blog-body .uw-blog-prompt { margin-block: 0 var(--studio-space-5); }
+.uw-blog-body p, .uw-blog-body li { color: var(--studio-text); }
+.uw-blog-body ul { padding-inline-start: 1.5em; list-style: disc; }
+.uw-blog-body li + li { margin-top: 6px; }
+.uw-blog-body :is(h2, h3, h4) { margin: var(--studio-space-8) 0 var(--studio-space-3); color: var(--studio-text); }
+.uw-blog-body h2 { font-size: clamp(27px, 3.4vw, 40px); }
+.uw-blog-body h3 { font-size: clamp(23px, 2.7vw, 30px); }
+.uw-blog-body h4 { font-size: clamp(18px, 2.3vw, 24px); font-weight: 650; }
+.uw-blog-body a, .uw-blog-source a { color: var(--studio-link); text-decoration: underline; text-underline-offset: 3px; }
+.uw-blog-prompt { background: var(--studio-soft); border: 1px solid var(--studio-line); border-radius: 12px; padding: var(--studio-space-5); }
+.uw-blog-prompt pre, .uw-blog-prompt code { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--studio-font-mono, ui-monospace, SFMono-Regular, Consolas, monospace); font-size: 14px; line-height: 1.75; }
+.uw-blog-source { border-top: 1px solid var(--studio-line); padding-top: var(--studio-space-5); margin-top: var(--studio-space-8); color: var(--studio-muted); font-size: 14px; }
+.uw-blog-related { border-top: 1px solid var(--studio-line); padding-top: var(--studio-space-4); margin-top: var(--studio-space-6); }
