@@ -111,7 +111,7 @@ const catalog = {
         name: "Your ideas deserve a place to grow.",
       })
       .waitFor();
-    const title = "UnoWord | Build Your Writing Habit & Discover New Ideas";
+    const title = "Writing Habit Tracker & Writing Companion | UnoWord";
     assert.equal(await page.title(), title);
     assert.equal(
       await page.locator('meta[property="og:title"]').getAttribute("content"),
@@ -119,7 +119,7 @@ const catalog = {
     );
     assert.equal(
       await page.locator('meta[name="description"]').getAttribute("content"),
-      "Meet UnoWord, your personal writing companion. Track your writing progress, build consistency, and discover new ideas with thoughtful AI guidance.",
+      "Build a daily writing habit with UnoWord. Track word counts, set writing goals, discover writing prompts, and get AI guidance without losing your voice.",
     );
     assert.equal(await page.locator("h1").count(), 1);
     assert.equal(

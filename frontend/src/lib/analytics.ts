@@ -1,10 +1,13 @@
 import { LANDING_TITLE } from "./public-metadata";
+import { BLOG_TITLE, BLOG_POSTS, blogPath } from "./blog-content";
 // Only public, fixed page names belong in analytics; never use document.title.
 const pages: Record<string, string> = {
   "/": LANDING_TITLE,
   "/privacy": "Privacy & data — UnoWord",
   "/terms": "Terms of service — UnoWord",
   "/support": "Support — UnoWord",
+  "/blog": BLOG_TITLE,
+  ...Object.fromEntries(BLOG_POSTS.map(post => [blogPath(post.slug), post.title])),
 };
 const origin = "https://unoword.app";
 const measurementId = import.meta.env.VITE_GA_MEASUREMENT_ID ?? "G-H6H51HNY32";

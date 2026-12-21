@@ -32,7 +32,7 @@ test('built SEO and downloadable extension refer to the canonical app',()=>{
  assert.ok(html.includes('<link rel="canonical" href="https://unoword.app/"'));
  assert.ok(html.includes('content="https://unoword.app/brand/social-card.png"'));
  const sitemap=fs.readFileSync('frontend/dist/sitemap.xml','utf8');
- assert.equal((sitemap.match(/<loc>/g)||[]).length,3);assert.ok(!sitemap.includes('vercel.app')&&!sitemap.includes('/editor')&&!sitemap.includes('/lifetime'));
+ assert.ok(sitemap.includes('<loc>https://unoword.app/blog</loc>'));assert.ok((sitemap.match(/<loc>/g)||[]).length>=4);assert.ok(!sitemap.includes('vercel.app')&&!sitemap.includes('/editor')&&!sitemap.includes('/lifetime'));
  assert.ok(!fs.existsSync('frontend/dist/lifetime/index.html'));
  for(const page of ['privacy','support'])assert.ok(fs.readFileSync('frontend/dist/'+page+'/index.html','utf8').includes('href="https://unoword.app/'+page+'"'));
  assert.ok(fs.readFileSync('frontend/dist/robots.txt','utf8').includes('Sitemap: https://unoword.app/sitemap.xml'));
