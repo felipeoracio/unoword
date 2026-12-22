@@ -27,8 +27,10 @@ const server = http.createServer((req, res) => {
     const staticPage = await plain.newPage();
     await staticPage.goto(origin + "/blog");
     await staticPage.getByRole("heading", { level: 1, name: "Build a writing habit, one word at a time." }).waitFor();
-    assert.equal(await staticPage.getByRole("link", { name: /^Read (How to Build|What to Write)/ }).count(), 2);
+    assert.equal(await staticPage.getByRole("link", { name: /^Read (How to Build|What to Write|How to Get Back|How to Use AI)/ }).count(), 4);
     for (const [slug, heading, phrase] of [
+      ["how-to-get-back-into-writing-after-a-break", "How to Get Back Into Writing After a Break", "Minutes 1–3"],
+      ["how-to-use-ai-for-writing-ideas", "How to Use AI for Writing Ideas Without Losing Your Voice", "Ask for questions before asking for ideas"],
       ["build-writing-habits-paradigm-shift", "How to Build a Writing Habit Through Paradigm Shifting", "25-100 words a day"],
       ["what-to-write-when-you-have-nothing-to-say", "What to Write When You Have Nothing to Say", "Act as my personal writing coach"],
     ]) {

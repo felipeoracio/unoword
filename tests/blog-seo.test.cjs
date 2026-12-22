@@ -65,3 +65,24 @@ test("both original articles are complete native pages with separate metadata an
   for (const href of ["https://felipeoracio.substack.com/p/stepping-into-the-unknown", "https://leximerritt.substack.com/p/20-questions-for-self-discovery-a", "https://jeysjournals.substack.com/p/50-writing-prompts-for-people-who", "https://substack.com/@overteawithmadi/note/c-376329017"])
     assert.ok(prompts.includes('href="' + href + '"'));
 });
+
+test("new keyword-led editorial articles have native HTML, correct metadata, internal links and sitemap", () => {
+  const pages = [
+    ["how-to-get-back-into-writing-after-a-break", "How to Get Back Into Writing After a Break", "Minutes 1–3: Read only your last page", "/blog/build-writing-habits-paradigm-shift"],
+    ["how-to-use-ai-for-writing-ideas", "How to Use AI for Writing Ideas Without Losing Your Voice", "Ask for questions before asking for ideas", "/blog/what-to-write-when-you-have-nothing-to-say"],
+  ];
+  for (const [slug, title, phrase, internal] of pages) {
+    const path = "/blog/" + slug;
+    const url = "https://unoword.app" + path;
+    const html = read("blog/" + slug + "/index.html");
+    const metadata = JSON.parse(html.match(/<script id="public-structured-data" type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    assert.equal(metadata.headline, title);
+    assert.equal(metadata.author.name, "UnoWord");
+    assert.equal(metadata.mainEntityOfPage, url);
+    assert.ok(html.includes('<h1>' + title + '</h1>') && html.includes(phrase));
+    assert.ok(html.includes('href="' + url + '"') && html.includes('href="' + internal + '"'));
+    assert.ok(read('sitemap.xml').includes('<loc>' + url + '</loc>'));
+    assert.ok(read('blog/index.html').includes('href="' + path + '"'));
+    assert.match(html, /<pre><code>/);
+  }
+});

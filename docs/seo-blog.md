@@ -22,6 +22,8 @@ volume, ranking difficulty, and expected traffic are not verified.
 | Restart a draft | how to overcome writer's block, how to write consistently | Original blog articles with distinct reader intent |
 | Keep one's own writing voice | how to use AI for writing ideas without losing your voice | Original guidance-first article |
 
+For the updated, page-specific December 22 keyword map and research sources, see [the current keyword map](seo-keyword-map-2026-12-22.md).
+
 Start with the product homepage and the blog directory. The directory now contains two complete native republications of approved UnoWord newsletter articles. The original wording, dates, headings, lists and verified clean source references are preserved; email chrome, recipient tracking tokens, duplicate layout pull quotes and historical GIFs are excluded. The native pages have self-referencing canonical URLs. The original Substack versions were not modified; search engines may choose between duplicates, and the owner can decide whether to adjust canonical settings on those versions separately.
 
 ## Publishing an original article on the native blog

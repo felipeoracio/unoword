@@ -1,7 +1,335 @@
 import type { BlogPost } from "./blog-content";
 
-// Author-approved republications: text and publication dates preserved from the published editions.
+// Approved editorial articles and author-approved republications.
 export const PUBLISHED_POSTS: readonly BlogPost[] = [
+  {
+    "datePublished": "2026-12-22",
+    "author": "UnoWord",
+    "authorType": "Organization",
+    "slug": "how-to-get-back-into-writing-after-a-break",
+    "title": "How to Get Back Into Writing After a Break",
+    "description": "Restart an unfinished draft in ten minutes. A practical, low-pressure routine to reconnect with your work and build momentum again.",
+    "category": "Writing habits",
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "content": [
+          "You open an unfinished draft after weeks or months away. The words are familiar, but you no longer remember exactly where you were going. It can feel easier to close the document than to figure out how to begin."
+        ]
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Getting back into writing after a break does not require a perfect plan or a commitment to write every day. Start by making the next writing session easier to enter. Here is a ten-minute routine you can try today."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Minutes 1–3: Read only your last page"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Open the draft and read the last page you wrote, or the last few paragraphs if your document is short. Resist the temptation to reread the whole thing or correct every imperfect sentence. Your goal is to recover the thread, not to evaluate the quality of your work."
+        ]
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "If you cannot remember what comes next, jot down one question: What was I trying to say here? For a novel, that could mean identifying what your character wants in the scene. For a personal essay, it could mean remembering the moment you were trying to describe."
+        ]
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Author guidance from ",
+          {
+            "text": "Faber Academy",
+            "href": "https://faberacademy.com/reading-room/how-to-return-to-your-writing-after-a-break/"
+          },
+          " and the ",
+          {
+            "text": "Australian Writers’ Centre",
+            "href": "https://www.writerscentre.com.au/blog/getting-back-to-writing-after-a-break/"
+          },
+          " offers additional perspectives on returning to writing. The routine here is designed to give you a small task you can complete immediately."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Minutes 4–8: Pick one small task"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Choose an action you can finish in five minutes, without needing to solve the entire draft."
+        ]
+      },
+      {
+        "kind": "list",
+        "items": [
+          [
+            "Add one sensory detail to a scene."
+          ],
+          [
+            "Write three bullet points about the next paragraph."
+          ],
+          [
+            "Answer one question you left yourself in the margin."
+          ],
+          [
+            "Revise the opening sentence of a section you have already written."
+          ]
+        ]
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "For example, imagine returning to a newsletter draft about a difficult decision. Instead of trying to finish the essay, write a few rough notes about what you knew before the decision, what happened afterward, and what surprised you. You now have material for your next session."
+        ]
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "If you feel ready to keep going after five minutes, continue. If you need to stop, that counts too. The purpose is to make contact with your writing again."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Minutes 9–10: Leave a breadcrumb for next time"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Before closing the document, leave yourself a note containing one specific next action. Put it where you will see it when you reopen the draft."
+        ]
+      },
+      {
+        "kind": "prompt",
+        "text": "Next time: Describe what changed after the conversation. Start with the detail I remember most clearly. Spend five minutes on that paragraph."
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Try to make the note an instruction you can follow, rather than a vague reminder like “finish article.” A future version of you should be able to understand it without rereading everything."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "How to start writing again after a long break"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "If your previous routine no longer fits your life, build a new one around the time you actually have. Pick a moment that already occurs most days, such as after breakfast or before shutting down your computer. Pair it with a tiny task, such as one rough sentence or five minutes of revision."
+        ]
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Do not try to make up for missed writing days. If you track your work, record the session you completed rather than the sessions you missed. The next session is not a punishment for the last one."
+        ]
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "UnoWord helps you keep track of writing sessions, word counts and goals so you can see progress over time. If you want to build a routine after your restart, read ",
+          {
+            "text": "How to Build a Writing Habit Through Paradigm Shifting",
+            "href": "/blog/build-writing-habits-paradigm-shift"
+          },
+          "."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Try this today"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Choose one unfinished draft, set a ten-minute timer and follow the three steps above. When you stop, leave one small next action. You do not need to finish anything today. You just need a place to begin again."
+        ]
+      }
+    ]
+  },
+  {
+    "datePublished": "2026-12-22",
+    "author": "UnoWord",
+    "authorType": "Organization",
+    "slug": "how-to-use-ai-for-writing-ideas",
+    "title": "How to Use AI for Writing Ideas Without Losing Your Voice",
+    "description": "A question-first approach to AI brainstorming for writers, with practical prompts and a worked example that keeps authorship in your hands.",
+    "category": "Writing ideas",
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "content": [
+          "A blank page doesn’t always mean you have nothing to say. Sometimes you have too many directions to choose from, or you cannot see which part of an idea is worth exploring."
+        ]
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "AI can help you discover writing ideas without writing the article for you. The key is to decide what kind of help you want before you start: questions, angles or structure, rather than finished sentences."
+        ]
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "The ",
+          {
+            "text": "University of Iowa Writing Center",
+            "href": "https://writingcenter.uiowa.edu/ai-and-writing"
+          },
+          " recommends using AI to support your skills rather than handing over the writing, and explicitly telling it not to revise or rewrite your words. The ",
+          {
+            "text": "University of the Sunshine Coast’s brainstorming guide",
+            "href": "https://libguides.usc.edu.au/ai-studentguide/learning/brainstorming"
+          },
+          " likewise treats AI suggestions as material to consider, not decisions you must follow."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "1. Describe your idea, not the article you want generated"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Begin with a few notes in your own words. What is the subject? Why does it matter to you? Who might benefit from reading it? Your notes do not need to be polished."
+        ]
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "For example, you might want to write about a time you changed your mind. Tell the AI what you are trying to explore, without sharing private details you would not want processed by a third-party service."
+        ]
+      },
+      {
+        "kind": "prompt",
+        "text": "I am exploring an experience in which I changed my mind. Ask me five specific questions to help me decide what matters about that experience. Do not suggest finished sentences, invent details or write a draft."
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "2. Ask for questions before asking for ideas"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "A list of broad article titles may be less useful than a question that helps you remember something. Ask for questions that help you understand what you already know."
+        ]
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "In the changed-my-mind example, these are the kinds of questions you could work with:"
+        ]
+      },
+      {
+        "kind": "list",
+        "items": [
+          [
+            "What did you believe before you changed your mind?"
+          ],
+          [
+            "What specific event made you reconsider that belief?"
+          ],
+          [
+            "What did you do differently afterward?"
+          ]
+        ]
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Choose only one question. Answer it yourself in a notebook or writing editor. You can now develop an idea from your actual memories and observations instead of relying on someone else’s wording."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "3. Explore angles, then make your own decision"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Once you know what you want to say, you may still want to choose how to approach it. Ask for possible directions, not a finished outline that you feel obliged to follow."
+        ]
+      },
+      {
+        "kind": "prompt",
+        "text": "Based on my notes, suggest three different angles I could explore. For each, give me one question that would help me decide whether it fits my purpose. Do not generate headlines, paragraphs or example prose."
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "One direction might focus on what you believed before the experience. Another might focus on the decision itself. A third could explore what you learned afterward. Choose the direction that feels most relevant to your intended reader, and ignore the rest."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "4. Get guidance when an unfinished draft stalls"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "You do not need to wait until the end of a draft to ask for help. When you are stuck, identify the decision you cannot make. Is there a missing example? A connection between two sections? A point you need to explain more clearly?"
+        ]
+      },
+      {
+        "kind": "prompt",
+        "text": "I am stuck at this point in my draft. Help me identify what I need to decide next. Ask up to three questions and suggest a small writing task I can do myself. Do not revise, rewrite or continue the draft."
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "If a suggestion involves a fact, quotation or source, verify it independently. An AI response is not evidence. And if you are writing for a publication, school or client, check its AI policy before using a tool."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Keep your writing voice at the center"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Your voice comes from the details you notice, the choices you make, and the meaning you give your experiences. Keep those decisions in your hands. If an AI tool begins drafting prose when you wanted guidance, stop and restate your boundary rather than copying its output."
+        ]
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "UnoWord is designed around this principle: it helps you find ideas, questions and directions, while you remain the writer. For more ways to start when you are facing a blank page, see ",
+          {
+            "text": "What to Write When You Have Nothing to Say",
+            "href": "/blog/what-to-write-when-you-have-nothing-to-say"
+          },
+          "."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Try this today"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Pick one idea you already care about. Ask for three questions, choose one, and write your answer for five minutes. Close the AI conversation while you write. The goal is not to collect more suggestions. It is to find something that you can put into your own words."
+        ]
+      }
+    ]
+  },
   {
     "slug": "build-writing-habits-paradigm-shift",
     "title": "How to Build a Writing Habit Through Paradigm Shifting",
