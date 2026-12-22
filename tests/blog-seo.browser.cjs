@@ -27,8 +27,14 @@ const server = http.createServer((req, res) => {
     const staticPage = await plain.newPage();
     await staticPage.goto(origin + "/blog");
     await staticPage.getByRole("heading", { level: 1, name: "Build a writing habit, one word at a time." }).waitFor();
-    assert.equal(await staticPage.getByRole("link", { name: /^Read (How to Build|What to Write|How to Get Back|How to Use AI)/ }).count(), 4);
+    assert.equal(await staticPage.getByRole("link", { name: /^Read / }).count(), 10);
     for (const [slug, heading, phrase] of [
+      ["how-many-words-should-you-write-a-day", "How Many Words Should You Write a Day?", "Start with your actual writing capacity"],
+      ["how-to-track-writing-progress", "How to Track Writing Progress Without Counting Every Word", "Choose a measure that fits the work"],
+      ["how-to-find-time-to-write-with-a-full-time-job", "How to Find Time to Write With a Full-Time Job", "Make your schedule specific"],
+      ["how-to-organize-memoir-ideas", "How to Organize Memoir Ideas Before You Start Writing", "Turn memories into scene cards"],
+      ["how-to-finish-a-first-draft", "How to Finish a First Draft Without Editing Every Sentence", "Define what a finished first draft means"],
+      ["how-to-outline-a-personal-essay", "How to Outline a Personal Essay Around One Meaningful Moment", "Choose one moment"],
       ["how-to-get-back-into-writing-after-a-break", "How to Get Back Into Writing After a Break", "Minutes 1–3"],
       ["how-to-use-ai-for-writing-ideas", "How to Use AI for Writing Ideas Without Losing Your Voice", "Ask for questions before asking for ideas"],
       ["build-writing-habits-paradigm-shift", "How to Build a Writing Habit Through Paradigm Shifting", "25-100 words a day"],

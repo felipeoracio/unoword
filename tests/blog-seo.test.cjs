@@ -86,3 +86,21 @@ test("new keyword-led editorial articles have native HTML, correct metadata, int
     assert.match(html, /<pre><code>/);
   }
 });
+
+test("six additional researched guides are present; all ten native articles are listed and indexable", () => {
+  const cases = [["how-many-words-should-you-write-a-day","How Many Words Should You Write a Day?","Start with your actual writing capacity"],["how-to-track-writing-progress","How to Track Writing Progress Without Counting Every Word","Choose a measure that fits the work"],["how-to-find-time-to-write-with-a-full-time-job","How to Find Time to Write With a Full-Time Job","Make your schedule specific"],["how-to-organize-memoir-ideas","How to Organize Memoir Ideas Before You Start Writing","Turn memories into scene cards"],["how-to-finish-a-first-draft","How to Finish a First Draft Without Editing Every Sentence","Define what a finished first draft means"],["how-to-outline-a-personal-essay","How to Outline a Personal Essay Around One Meaningful Moment","Choose one moment"]];
+  const blog = read("blog/index.html"), sitemap=read("sitemap.xml");
+  const native = new Set([...blog.matchAll(/href="(\/blog\/[a-z0-9-]+)"/g)].map(m=>m[1]));
+  assert.equal(native.size,10);
+  for (const [slug,title,phrase] of cases) {
+    const path = "/blog/"+slug, url="https://unoword.app"+path;
+    const html=read("blog/"+slug+"/index.html");
+    const metadata=JSON.parse(html.match(/<script id="public-structured-data" type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    assert.equal(metadata.headline,title);
+    assert.equal(metadata.author.name,"UnoWord");
+    assert.equal(metadata.mainEntityOfPage,url);
+    assert.ok(html.includes('<h1>'+title+'</h1>') && html.includes(phrase));
+    assert.ok(html.includes('href="'+url+'"') && sitemap.includes('<loc>'+url+'</loc>') && native.has(path));
+    assert.match(html,/content="index, follow"/);
+  }
+});
