@@ -6,6 +6,597 @@ export const PUBLISHED_POSTS: readonly BlogPost[] = [
     "datePublished": "2026-12-22",
     "author": "UnoWord",
     "authorType": "Organization",
+    "slug": "how-many-words-should-you-write-a-day",
+    "title": "How Many Words Should You Write a Day?",
+    "description": "Choose a realistic daily word count goal that fits your time, your draft and your deadline, with a simple calculation and practical examples.",
+    "category": "Writing habits",
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "content": [
+          "A useful daily word count goal is one you can return to tomorrow. The right number depends on your project, the time available and the kind of writing you are doing. It is not a test of whether you are a writer."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Start with your actual writing capacity"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Try three short drafting sessions before choosing a target. Count newly drafted words, not the total length of a document. Record how long each session lasted and how you felt afterward. If you drafted 180, 240 and 140 words in three fifteen-minute sessions, a starting target of 100–150 words is more realistic than immediately demanding 1,000."
+        ]
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "The ",
+          {
+            "text": "University of Southampton’s writing goal guidance",
+            "href": "https://library.soton.ac.uk/writinggoalsetting/threekeys"
+          },
+          " and ",
+          {
+            "text": "Literature & Latte’s discussion of daily writing targets",
+            "href": "https://www.literatureandlatte.com/blog/how-much-should-you-write-each-day-and-when-should-you-stop-writing"
+          },
+          " offer useful perspectives on choosing goals that suit individual circumstances."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Calculate a daily goal from a deadline"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Take the number of words you still need to draft and divide it by the number of days you can actually write. Leave time for research, editing and rest. For example, if you have 2,000 words remaining and eight drafting days available, your target is 250 words per drafting day, not 250 every calendar day."
+        ]
+      },
+      {
+        "kind": "prompt",
+        "text": "Words remaining ÷ available drafting days = daily drafting target\\n2,000 ÷ 8 = 250 words"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "If the result regularly exceeds what you can produce, change the plan: shorten the project where appropriate, request more time, or schedule another drafting session. A calculation is a planning tool, not a promise."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Treat revisions differently from new writing"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "A session spent reorganizing a chapter may result in fewer words, not more. That does not make it a failure. Use revision minutes or a specific revision task for days when you are editing. See ",
+          {
+            "text": "How to Track Writing Progress",
+            "href": "/blog/how-to-track-writing-progress"
+          },
+          " for a simple way to record both kinds of work."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Try a realistic goal this week"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Pick a target you can reach in the time you have. If a day is unusually busy, write one sentence or return when you can. At the end of the week, use your actual sessions to adjust the goal. UnoWord can help you record words and sessions; the number you choose should serve your writing, not control it."
+        ]
+      }
+    ]
+  },
+  {
+    "datePublished": "2026-12-22",
+    "author": "UnoWord",
+    "authorType": "Organization",
+    "slug": "how-to-track-writing-progress",
+    "title": "How to Track Writing Progress Without Counting Every Word",
+    "description": "Build a useful writing session log using drafted words, revision time and completed tasks, so you can see what is actually moving forward.",
+    "category": "Writing habits",
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "content": [
+          "If you are drafting a new scene, word count can be useful. If you are revising a scene, deleting unnecessary words might be the best progress you make. A single metric cannot describe every writing session."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Choose a measure that fits the work"
+      },
+      {
+        "kind": "list",
+        "items": [
+          [
+            "Drafting: record the number of new words you wrote."
+          ],
+          [
+            "Revision: record the minutes you spent on focused editing, and what you changed."
+          ],
+          [
+            "Planning or research: record one clearly defined task you completed."
+          ]
+        ]
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Colorado State University’s ",
+          {
+            "text": "Collaborative Writing Guide",
+            "href": "https://csuwrites.colostate.edu/wp-content/uploads/sites/10/2026/02/Collaborative-Writing-Guide_CSU_2025.pdf#page=21"
+          },
+          " is an example of a concrete writing-log resource. A good personal log can be very simple: enough detail to see a pattern, not so much that recording it becomes another writing assignment."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Keep a three-column writing session log"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Record the date and project, the kind of work, and the result. Here are three example entries from an imaginary week:"
+        ]
+      },
+      {
+        "kind": "list",
+        "items": [
+          [
+            "Monday – Short story draft | Drafting | 220 new words; completed the scene opening."
+          ],
+          [
+            "Wednesday – Newsletter | Revision | 25 minutes; removed a repetitive paragraph."
+          ],
+          [
+            "Friday – Memoir plan | Planning | Ordered five scene cards; chose the next scene."
+          ]
+        ]
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Each entry answers a useful question: what did you move forward? Keep total words and time in separate fields so you do not confuse an increase in text length with quality or effort."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Review once a week"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Ask yourself which sessions were easiest to begin, where you repeatedly got stuck, and whether your goal fit your available time. If a target was too ambitious, adjust it using your actual sessions. Our guide to ",
+          {
+            "text": "setting a daily word count goal",
+            "href": "/blog/how-many-words-should-you-write-a-day"
+          },
+          " can help."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Try a log today"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "At the end of your next session, record one number and one sentence about what you did. UnoWord helps track words and writing sessions; a separate note about your completed task can add context. Over time, the record becomes a reminder of what you have actually done, not what you think you should have done."
+        ]
+      }
+    ]
+  },
+  {
+    "datePublished": "2026-12-22",
+    "author": "UnoWord",
+    "authorType": "Organization",
+    "slug": "how-to-find-time-to-write-with-a-full-time-job",
+    "title": "How to Find Time to Write With a Full-Time Job",
+    "description": "Create a writing schedule around your actual workweek, with small drafting sessions, planning blocks and a fallback for tired days.",
+    "category": "Writing habits",
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "content": [
+          "After a full working day, a two-hour writing plan can look appealing on paper and impossible in practice. Finding time to write starts with looking at your real week, not an ideal one."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Make your schedule specific"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Look at the next seven days and identify short windows that do not interfere with work, sleep, family obligations or needed rest. Decide which windows suit drafting and which suit planning or revision. For example:"
+        ]
+      },
+      {
+        "kind": "list",
+        "items": [
+          [
+            "Monday before work: 15 minutes of drafting."
+          ],
+          [
+            "Wednesday lunchtime, if available: 10 minutes to list ideas or outline a paragraph."
+          ],
+          [
+            "Thursday evening: 15 minutes of revision."
+          ],
+          [
+            "Saturday morning: 30 minutes for a longer writing session."
+          ]
+        ]
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "That is 70 minutes of writing-related work without requiring daily sessions. Your schedule might look completely different; the point is to put actual time on your calendar."
+        ]
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Author and editor Rachel Rowlands shares first-hand advice about ",
+          {
+            "text": "writing alongside a full-time job",
+            "href": "https://racheljrowlands.com/2021/08/27/writing-when-you-have-a-full-time-job/"
+          },
+          ", a useful reminder that a routine has to fit a working life."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Prepare the session before it begins"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "When a writing window arrives, do not spend half of it deciding what to write. Leave a short instruction at the end of the previous session: explore one scene, answer one question, or revise this passage. You can adapt the ",
+          {
+            "text": "ten-minute restart routine",
+            "href": "/blog/how-to-get-back-into-writing-after-a-break"
+          },
+          " for sessions when your workweek has interrupted your momentum."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Have a fallback for tired days"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "If you planned fifteen minutes but only have energy for two, write a note about the next thing you want to say, or read the last paragraph and leave a question. If you genuinely need rest, take it. Move the session instead of doubling tomorrow's workload."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Try this today"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Put two short writing sessions on your calendar for the coming week. Decide their tasks in advance. At the end of the week, keep the time windows that worked and replace the ones that did not. A sustainable routine matters more than a perfect schedule."
+        ]
+      }
+    ]
+  },
+  {
+    "datePublished": "2026-12-22",
+    "author": "UnoWord",
+    "authorType": "Organization",
+    "slug": "how-to-organize-memoir-ideas",
+    "title": "How to Organize Memoir Ideas Before You Start Writing",
+    "description": "Use scene cards to organize memoir memories, compare timeline and theme structures, and find a meaningful turning point without forcing a perfect outline.",
+    "category": "Writing craft",
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "content": [
+          "A memoir can begin with dozens of remembered moments: a place, a conversation, a decision or a relationship. The challenge is not remembering everything. It is choosing the meaningful experiences that belong in the story you want to tell."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Turn memories into scene cards"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Use index cards, sticky notes, or a digital list you can rearrange. Give each card one moment instead of an entire year of your life. Keep the wording short. Include:"
+        ]
+      },
+      {
+        "kind": "list",
+        "items": [
+          [
+            "Place and approximate time: where were you?"
+          ],
+          [
+            "People and details: what can you remember without inventing?"
+          ],
+          [
+            "Choice or turning point: what did you do or discover?"
+          ],
+          [
+            "Consequence: what became different because of it?"
+          ]
+        ]
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "For a hypothetical memoir about learning a new skill, a card could read: First public performance, community hall, age 30; nearly withdrew; decided to perform; discovered that preparation mattered more than confidence. This is not prose for the book yet; it is a reminder of a scene."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Group the cards into possible arcs"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Try arranging the same set of memories in chronological order first. Notice where one decision leads to another. Then arrange them by theme, such as belonging, change, work, or family. Which structure makes the connections easier to follow?"
+        ]
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Memoir author and teacher Louisa Deasey describes her own approach to ",
+          {
+            "text": "outlining a memoir",
+            "href": "https://louisadeasey.com/how-to-outline-your-memoir/"
+          },
+          ". An outline is a way to understand the story, not an obligation to keep every scene."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Find the turning points"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Mark the cards where your understanding or circumstances changed. Choose one of those scenes to explore first, and note any background the reader might need to understand it. Do not force a single lesson on every memory. Some moments may remain unresolved."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Try this today"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Spend ten minutes making five scene cards. Arrange them once by time and once by theme. Pick the structure that offers the clearest next scene. If one experience deserves a shorter standalone piece, see ",
+          {
+            "text": "How to Outline a Personal Essay",
+            "href": "/blog/how-to-outline-a-personal-essay"
+          },
+          ". The cards are yours to move, revise and discard."
+        ]
+      }
+    ]
+  },
+  {
+    "datePublished": "2026-12-22",
+    "author": "UnoWord",
+    "authorType": "Organization",
+    "slug": "how-to-finish-a-first-draft",
+    "title": "How to Finish a First Draft Without Editing Every Sentence",
+    "description": "Keep an unfinished draft moving by separating drafting from revision, marking small questions and defining what completion actually means.",
+    "category": "Writing craft",
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "content": [
+          "You have written the first page several times, yet the ending remains unwritten. Revising can feel productive because it gives you a concrete problem to solve. But if your main goal is finishing a first draft, constant sentence-level editing can keep you in the same section."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Define what a finished first draft means"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Before writing further, decide on a simple completion condition. For an essay, you might need a beginning, development and ending that expresses your main point. For a chapter, you might need the scene's central event and its outcome. You do not need every sentence to be polished."
+        ]
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Purdue Global’s ",
+          {
+            "text": "Writing Center guide to the writing process",
+            "href": "https://purdueglobalwriting.center/first-term-resource-the-writing-process/"
+          },
+          " distinguishes stages such as drafting, revising and editing. Separating them into sessions can make it easier to focus on the work you need to do next."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Use placeholders for small obstacles"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "When a missing detail would stop you from continuing even though it is not essential to the current passage, mark it rather than opening a new browser tab."
+        ]
+      },
+      {
+        "kind": "list",
+        "items": [
+          [
+            "A date you can verify later: [check date]."
+          ],
+          [
+            "A name you need to confirm: [confirm name]."
+          ],
+          [
+            "A section that needs a clearer connection: [add transition after revision]."
+          ]
+        ]
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Do pause for gaps that determine what the rest of the draft should say. If the main argument depends on a fact that may not be true, verify it before building more prose around it. A placeholder is a reminder, not permission to guess or publish an unverified claim."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Schedule the editing"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Create a separate revision session after the draft reaches its completion condition. Read for structure first: does the order work, is the meaning clear, are essential details present? Then edit sentences, and finally proofread."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Try this today"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Pick a section you have not finished. Spend ten minutes adding new material while leaving small issues marked. If you have been away from the draft for a while, first use the ",
+          {
+            "text": "restart routine",
+            "href": "/blog/how-to-get-back-into-writing-after-a-break"
+          },
+          ". The aim is not a flawless draft; it is a complete draft you can improve."
+        ]
+      }
+    ]
+  },
+  {
+    "datePublished": "2026-12-22",
+    "author": "UnoWord",
+    "authorType": "Organization",
+    "slug": "how-to-outline-a-personal-essay",
+    "title": "How to Outline a Personal Essay Around One Meaningful Moment",
+    "description": "Build a personal essay outline using one concrete scene, what happened before and after, and an honest reflection on its meaning.",
+    "category": "Writing craft",
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "content": [
+          "An entire life rarely fits into a single personal essay. An essay can instead be built around one memorable moment and why it matters. Choosing a narrower subject gives the reader room to experience the event with you."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Choose one moment"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Start with an experience you can describe concretely: a conversation, a decision, an unexpected result. Ask yourself what changed, even if the change was small. Choose the moment that carries the question you want to explore."
+        ]
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "San José State University’s ",
+          {
+            "text": "Personal Narrative Essays handout",
+            "href": "https://www.sjsu.edu/writingcenter/docs/handouts/Personal%20Narrative%20Essays.pdf#page=1"
+          },
+          " discusses narrative writing, including telling a story with a purpose. This outline offers a simple place to begin."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Create a before, turn and after outline"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Imagine a writer who volunteered to speak at a neighborhood event and nearly backed out. The following is an example outline, not a finished essay:"
+        ]
+      },
+      {
+        "kind": "list",
+        "items": [
+          [
+            "Before: the writer remembers saying yes and then worrying about the event."
+          ],
+          [
+            "Turn: someone asks a simple question before the talk, reminding the writer why the subject matters."
+          ],
+          [
+            "After: the writer speaks, notices what actually happens, and reconsiders the earlier fear."
+          ]
+        ]
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "For each section, note a detail you remember: a sound, an object, a place or a line of conversation. If exact dialogue is uncertain, do not invent a quotation. You can describe what you remember of the exchange instead."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Add an honest line of reflection"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Ask yourself what you understand now that you did not understand then. You do not have to turn every experience into a moral or a dramatic lesson. A genuine question, tension or recognition can be a stronger ending than a forced conclusion."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Try this today"
+      },
+      {
+        "kind": "paragraph",
+        "content": [
+          "Choose one experience and write three notes labeled Before, Turn and After. Add a final question about its meaning. You now have a starting outline. If you are collecting many experiences rather than focusing on one moment, our guide to ",
+          {
+            "text": "organizing memoir ideas",
+            "href": "/blog/how-to-organize-memoir-ideas"
+          },
+          " can help you work at the larger scale."
+        ]
+      }
+    ]
+  },
+  {
+    "datePublished": "2026-12-22",
+    "author": "UnoWord",
+    "authorType": "Organization",
     "slug": "how-to-get-back-into-writing-after-a-break",
     "title": "How to Get Back Into Writing After a Break",
     "description": "Restart an unfinished draft in ten minutes. A practical, low-pressure routine to reconnect with your work and build momentum again.",
